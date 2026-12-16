@@ -28,11 +28,99 @@ type Props = {
   pick: (r: Reading) => void
   results: Reading[]
   limits: Limits
+  focus: () => void
+  isolated: boolean
   settings: () => void
   passed: boolean
   tab: (pass: boolean) => void
 }
-function Details({ p, r, t, total }: { p: Pattern; r: Finding; t: Translate; total?: Reading }) {
+function Explanation({
+  r,
+  total,
+  t,
+  labels,
+}: {
+  r: Finding
+  total?: Reading
+  t: Translate
+  labels: string[]
+}) {
+  const diff = mm(Math.abs(r.delta))
+  const [first, second] =
+    labels[0] === labels[1] ? [t('First edge', '第一条边'), t('Second edge', '第二条边')] : labels
+  const gap = r.delta > 0 ? t('longer', '长') : t('shorter', '短')
+  if (r.rule === 'grade')
+    return (
+      <p>
+        {t(
+          `The change from ${second} to ${first} is ${diff} ${r.delta > 0 ? 'above' : 'below'} plan. Check the size chart.`,
+          `从 ${second} 码到 ${first} 码，这条边的长度变化比预期${r.delta > 0 ? '多' : '少'}了 ${diff}。请核对尺码表。`,
+        )}
+      </p>
+    )
+  if (r.needsEaseReview)
+    return (
+      <p>
+        {t(
+          'This seam allows extra length. Confirm the intended difference in Check settings before editing.',
+          '这条缝允许预留长度。请先在检查设置里确认预期吃势，再决定是否改纸样。',
+        )}
+      </p>
+    )
+  const offset = r.offsets?.[0]
+  if (r.offsets?.length === 1 && offset && offset.status !== 'pass' && total?.status === 'pass') {
+    const shift = mm(Math.abs(offset.delta))
+    if (r.expected === 0 && total.expected === 0)
+      return (
+        <p>
+          {t(
+            `The total lengths match within tolerance, but the notches are ${shift} apart. Measure to each notch from the same end.`,
+            `两条边的总长在容差内，但剪口错开了 ${shift}。请从同一端量到剪口，核对标记位置。`,
+          )}
+        </p>
+      )
+    return (
+      <p>
+        {t(
+          `Total length is within tolerance, but the notches are off by ${shift} after ease. Measure both from the same end.`,
+          `总长在容差内，但扣除预设吃势后，剪口仍错开 ${shift}。请从同一端量到剪口，核对标记位置。`,
+        )}
+      </p>
+    )
+  }
+  const area = r.combined
+    ? t('After the last notch, ', '最后一个剪口之后，')
+    : r.rule === 'balance'
+      ? t(`In segment ${r.interval + 1}, `, `第 ${r.interval + 1} 段，`)
+      : ''
+  return (
+    <p>
+      {area}
+      {r.expected === 0
+        ? t(`${first} is ${diff} ${gap} than ${second}. `, `${first}比${second}${gap} ${diff}。`)
+        : t(
+            `${first} is ${diff} ${gap} than planned relative to ${second}. `,
+            `考虑预设吃势后，${first}相对${second}仍偏${gap} ${diff}。`,
+          )}
+      {t('Check for planned ease or gathers before adjusting.', '先确认是否需要预留长度或抽褶。')}
+    </p>
+  )
+}
+function Details({
+  p,
+  r,
+  t,
+  total,
+  focus,
+  isolated,
+}: {
+  p: Pattern
+  r: Finding
+  t: Translate
+  total?: Reading
+  focus: () => void
+  isolated: boolean
+}) {
   const precise = (v: number) => (Math.abs(v) < 0.005 ? '0.00' : v.toFixed(2)) + ' mm'
   const format = r.combined ? precise : mm
   const labels = pair(p, r).map((id, i) =>
@@ -50,44 +138,57 @@ function Details({ p, r, t, total }: { p: Pattern; r: Finding; t: Translate; tot
         ? t('Notch interval', '对位区间') + ' ' + (r.interval + 1)
         : t('Expected difference', '预期长度差')
   return (
-    <div className="details">
-      {labels.map((name, i) => (
-        <div className="reading" key={i}>
-          <span>{name}</span>
-          <span className="mono">{format(i === 0 ? r.a : r.b)}</span>
-        </div>
-      ))}
-      <div className="reading">
-        <span>{info}</span>
-        <span className="mono">
-          {hasIntervals ? t('Ease ', '吃势 ') : ''}
-          {mm(r.expected)}
-        </span>
+    <>
+      <div className="explain">
+        {r.status !== 'pass' && <Explanation {...{ r, total, t, labels }} />}
+        {(p.pieces.length > new Set(pair(p, r)).size ||
+          p.sizes.length > (r.rule === 'grade' ? 2 : 1)) && (
+          <button className="link" onClick={focus}>
+            {isolated
+              ? t('Show all pieces and sizes', '恢复全部裁片和尺码')
+              : t('Isolate pieces and sizes', '只看相关裁片和尺码')}
+          </button>
+        )}
       </div>
-      <div className={'reading delta ' + severity(r)}>
-        <b>{hasIntervals ? t('Interval deviation', '分段偏差') : t('Deviation', '偏差')}</b>
-        <strong className="mono">
-          {r.delta > 0 ? '+' : ''}
-          {format(r.delta)}
-        </strong>
-      </div>
-      {r.offsets?.map(({ delta }, i) => (
-        <div className="reading offset" key={i}>
-          <span>
-            {r.offsets!.length === 1
-              ? t('Notch offset', '对位点偏移')
-              : t('Offset at notch ' + (i + 1), '对位点 ' + (i + 1) + ' 偏移')}
+      <div className="details">
+        {labels.map((name, i) => (
+          <div className="reading" key={i}>
+            <span>{name}</span>
+            <span className="mono">{format(i === 0 ? r.a : r.b)}</span>
+          </div>
+        ))}
+        <div className="reading">
+          <span>{info}</span>
+          <span className="mono">
+            {hasIntervals ? t('Ease ', '吃势 ') : ''}
+            {mm(r.expected)}
           </span>
-          <span className="mono">{precise(delta)}</span>
         </div>
-      ))}
-      {total && (
-        <div className={'reading total' + (r.combined ? ' delta ' + severity(total) : '')}>
-          <span>{t('Full seam deviation', '缝边总长偏差')}</span>
-          <strong className="mono">{format(total.delta)}</strong>
+        <div className={'reading delta ' + severity(r)}>
+          <b>{hasIntervals ? t('Interval deviation', '分段偏差') : t('Deviation', '偏差')}</b>
+          <strong className="mono">
+            {r.delta > 0 ? '+' : ''}
+            {format(r.delta)}
+          </strong>
         </div>
-      )}
-    </div>
+        {r.offsets?.map(({ delta }, i) => (
+          <div className="reading offset" key={i}>
+            <span>
+              {r.offsets!.length === 1
+                ? t('Notch offset', '对位点偏移')
+                : t('Offset at notch ' + (i + 1), '对位点 ' + (i + 1) + ' 偏移')}
+            </span>
+            <span className="mono">{precise(delta)}</span>
+          </div>
+        ))}
+        {total && (
+          <div className={'reading total' + (r.combined ? ' delta ' + severity(total) : '')}>
+            <span>{t('Full seam deviation', '缝边总长偏差')}</span>
+            <strong className="mono">{format(total.delta)}</strong>
+          </div>
+        )}
+      </div>
+    </>
   )
 }
 
@@ -101,6 +202,8 @@ export function Inspection({
   results,
   limits,
   settings,
+  focus,
+  isolated,
   passed,
   tab,
 }: Props) {
@@ -204,6 +307,19 @@ export function Inspection({
           <div className="empty">
             <Icon i={CheckmarkCircle02Icon} size={32} />
             {passed ? t('No checks passed', '暂无通过项') : t('All checks passed', '所有检查均通过')}
+            {!passed && (
+              <>
+                <p>
+                  {t(
+                    'The checked seams are within your limits. You can still inspect each measurement.',
+                    '已检查的缝边都在当前容差内。你可以逐项查看测量结果。',
+                  )}
+                </p>
+                <button className="outline" onClick={() => tab(true)}>
+                  {t('View measurements', '查看测量结果')}
+                </button>
+              </>
+            )}
           </div>
         )}
         {rows.map((r, i) => {
@@ -229,6 +345,7 @@ export function Inspection({
               </button>
               {open ? (
                 <Details
+                  {...{ focus, isolated }}
                   p={p}
                   r={r}
                   t={t}

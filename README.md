@@ -2,16 +2,20 @@
 
 **Find sewing errors that a tape measure can miss.** Two side seams can both measure 260 mm, yet their notches can be 8.4 mm apart when sewn. SeamLint checks stitch lines between landmarks and across sizes, directly in your browser.
 
-[Open SeamLint](https://linyshdhhcb.github.io/seamlint/) · [简体中文](README.zh-CN.md) · [SVG format](docs/format.md) · [CI](https://github.com/linyshdhhcb/seamlint/actions/workflows/check.yml)
+[Open SeamLint](https://linyshdhhcb.github.io/seamlint/) · [Guided example](https://linyshdhhcb.github.io/seamlint/#learn) · [Workspace](https://linyshdhhcb.github.io/seamlint/#workspace) · [简体中文](README.zh-CN.md) · [SVG format](docs/format.md) · [CI](https://github.com/linyshdhhcb/seamlint/actions/workflows/check.yml)
 
-![SeamLint showing five nested sizes of a tee, an 8.4 mm notch error and zero full-length deviation](docs/workspace.png)
+![Side-by-side T-shirt panels showing a notch offset of 8.4 mm](docs/start.png)
 
 ## Try it in a minute
 
-1. Open the demo and click marker **1**. The M front and back measure 132.4 and 124.0 mm to the first notch. The remaining intervals cancel that 8.4 mm difference.
-2. Click a size to isolate its contours. Select an issue to reveal the relevant layers. Hiding layers changes the view only.
+1. Start with **Try the guided example**. See why two edges of equal length can have misaligned marks. Move the front notch to 124 mm and check both intervals. The exercise only changes a practice copy.
+2. Open **Boxy tee** on the home page. The first result explains the 8.4 mm mismatch. Choose **Isolate pieces and sizes** to hide unrelated layers. Use the SeamLint logo to return home. You can resume the current workspace in the same tab until you replace the file or reload.
 3. Open the file menu and load the clean reference. In **Test lab**, inject a random fault or run a reproducible benchmark. In **Check settings**, change the warning and error thresholds and rerun.
 4. Import the [two-panel example](examples/two-panels.svg). Change `108` to `100` in a copy, then import again. All five checks should pass. Download the current SVG from the file menu or export a JSON report from the results panel.
+
+Already have a pattern? Drop a supported SVG or JSON file onto the page. Check results appear automatically. Bookmark the [workspace](https://linyshdhhcb.github.io/seamlint/#workspace) to skip the start page.
+
+![Pattern inspection with measurements and next steps](docs/workspace.png)
 
 Use **V** to select, **H** to pan and **0** to fit. Drag the background or zoom with the wheel. The zoom percentage is relative to fit. English and simplified Chinese, light and dark modes, and narrow-screen drawers are included.
 

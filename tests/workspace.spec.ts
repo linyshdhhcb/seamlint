@@ -10,7 +10,7 @@ async function upload(page: Page, svg: string) {
     .setInputFiles({ name: 'custom.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) })
 }
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#workspace')
   await expect(page.locator('article')).toHaveCount(3)
 })
 test('match markers, layers, zoom and grading detail', async ({ page }) => {

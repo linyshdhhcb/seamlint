@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowDown01Icon,
+  ArrowRight02Icon,
+  BookOpen01Icon,
   Upload01Icon,
   PlayIcon,
   GithubIcon,
@@ -24,7 +26,9 @@ import { local, Icon, Button, download, repo, type Translate, keyOf } from './sh
 import { Dialog, Settings, Guide, Lab, FileActions, type Modal } from './Dialogs'
 import { Board } from './Board'
 import { Inspection } from './Inspection'
+import { Start } from './Start'
 import './style.css'
+import './start.css'
 
 function preference(key: string, value?: string) {
   try {
@@ -59,7 +63,31 @@ function Mini({ d }: { d: string }) {
     </svg>
   )
 }
+const view = () =>
+  location.hash === '#workspace' ? 'workspace' : location.hash === '#learn' ? 'learn' : 'home'
 function App() {
+  const [screen, screenTo] = useState(view)
+  const work = screen === 'workspace'
+  const navigate = (dest: ReturnType<typeof view>) => {
+    location.hash = dest
+    screenTo(view())
+    close()
+    setDrawer(undefined)
+    setWide(false)
+    notify('')
+  }
+  useEffect(() => {
+    function change() {
+      screenTo(view())
+      show(undefined)
+      setDrawer(undefined)
+      setWide(false)
+      if (view() !== 'workspace') notify('')
+    }
+    window.addEventListener('hashchange', change)
+    return () => window.removeEventListener('hashchange', change)
+  }, [])
+  const [opened, setOpened] = useState(false)
   const [zh, setZh] = useState(() => (preference('lang') ?? navigator.language).startsWith('zh'))
   const [dark, setDark] = useState(() => preference('theme') === 'dark')
   const t: Translate = (en, cn) => (zh ? cn : en)
@@ -76,14 +104,16 @@ function App() {
   const [drawer, setDrawer] = useState<'pieces' | 'results'>()
   const [passed, tab] = useState(false)
   const [dialog, show] = useState<Modal>()
-  const [failure, fail] = useState(false)
+  const [failure, fail] = useState<'' | 'size' | 'format' | 'extension'>('')
   const [toast, notify] = useState('')
   const [revision, reset] = useState(0)
   const [busy, setBusy] = useState(false)
+  const [dragging, setDragging] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const close = () => show(undefined)
   useEffect(() => {
+    document.title = zh ? 'SeamLint · 服装纸样检查器' : 'SeamLint · Sewing pattern inspector'
     document.documentElement.lang = zh ? 'zh-CN' : 'en'
     preference('lang', zh ? 'zh' : 'en')
   }, [zh])
@@ -98,7 +128,8 @@ function App() {
   function run(pattern = p, thresholds = limits, manual = false) {
     const next = inspect(pattern, thresholds)
     setResults(next)
-    setActive(findings(next)[0])
+    const nextIssues = findings(next)
+    setActive(nextIssues[0])
     tab(false)
     setHidden([])
     setLayers(all(pattern))
@@ -107,20 +138,24 @@ function App() {
     if (manual) {
       notify(
         t(
-          `${next.length} checks complete · ${findings(next).length} issues`,
-          `已完成 ${next.length} 项检查 · ${findings(next).length} 个问题`,
+          `${next.length} checks complete · ${nextIssues.length} issues`,
+          `已完成 ${next.length} 项检查 · ${nextIssues.length} 个问题`,
         ),
       )
       if (matchMedia('(max-width: 960px)').matches) setDrawer('results')
     }
+    return nextIssues.length
   }
   function load(pattern: Pattern, file: string) {
+    if (!work) navigate('workspace')
+    setOpened(true)
     setP(pattern)
     setName(file)
-    run(pattern)
+    const count = run(pattern)
     close()
     setDrawer(undefined)
     setWide(false)
+    return count
   }
   function pick(r: Reading, marker = false) {
     if (active && keyOf(r) === keyOf(active) && !marker) {
@@ -136,16 +171,30 @@ function App() {
     if (marker) {
       setDrawer('results')
       setWide(false)
-      requestAnimationFrame(() =>
-        list.current?.querySelector('.open')?.scrollIntoView({ block: 'nearest' }),
-      )
-    } else {
-      setDrawer(undefined)
-      requestAnimationFrame(() =>
-        list.current?.querySelector('.open')?.scrollIntoView({ block: 'nearest' }),
-      )
-      reset((v) => v + 1)
-    }
+    } else reset((v) => v + 1)
+    requestAnimationFrame(() =>
+      list.current?.querySelector('.open')?.scrollIntoView({ block: 'nearest' }),
+    )
+  }
+  const relevant = active
+    ? [
+        ...(active.rule === 'grade' ? [] : spans(p.seams[active.seam].a)),
+        ...spans(p.seams[active.seam].b),
+      ].map((edge) => edge.piece)
+    : []
+  const otherPieces = p.pieces.map((x) => x.id).filter((id) => !relevant.includes(id))
+  const sizes = active ? (active.rule === 'grade' ? [active.size - 1, active.size] : [active.size]) : []
+  const isolated =
+    hidden.length === otherPieces.length &&
+    otherPieces.every((id) => hidden.includes(id)) &&
+    layers.length === sizes.length &&
+    sizes.every((i) => layers.includes(i))
+  function focus() {
+    setHidden(isolated ? [] : otherPieces)
+    setLayers(isolated ? all(p) : sizes)
+    setDrawer(undefined)
+    setWide(false)
+    reset((v) => v + 1)
   }
   async function upload(file?: File) {
     if (!file || busy) return
@@ -153,10 +202,15 @@ function App() {
     try {
       if (file.size > maxBytes) throw Error()
       const pattern = parsePattern(await file.text())
-      load(pattern, file.name)
-      notify(t('Pattern imported', '已导入纸样'))
+      const count = load(pattern, file.name)
+      notify(
+        t(
+          'Checked · ' + count + (count === 1 ? ' issue' : ' issues'),
+          '检查完成 · ' + count + ' 个问题',
+        ),
+      )
     } catch {
-      fail(true)
+      fail(file.size > maxBytes ? 'size' : /\.(svg|json)$/i.test(file.name) ? 'format' : 'extension')
       show('import')
     } finally {
       setBusy(false)
@@ -181,30 +235,54 @@ function App() {
   const toggle = (id: string) =>
     setHidden(hidden.includes(id) ? hidden.filter((v) => v !== id) : [...hidden, id])
   const importDialog = () => {
-    fail(false)
+    fail('')
     show('import')
   }
   return (
     <div
       className={'app' + (wide ? ' wide' : '')}
-      onDragOver={(e) => e.preventDefault()}
+      onDragOver={(e) => {
+        e.preventDefault()
+        if (e.dataTransfer.types.includes('Files')) setDragging(true)
+      }}
+      onDragLeave={(e) => {
+        if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget))
+          setDragging(false)
+      }}
       onDrop={(e) => {
         e.preventDefault()
+        setDragging(false)
         upload(e.dataTransfer.files[0])
       }}
     >
-      <header>
-        <h1>
+      <header className={work ? '' : 'startBar'}>
+        <button
+          className="wordmark"
+          aria-label={t('SeamLint home', 'SeamLint 首页')}
+          onClick={() => navigate('home')}
+        >
           <img src="./logo.svg" alt="" />
           SeamLint
-        </h1>
-        <i />
-        <button className="file" onClick={() => show('file')}>
-          <Icon i={File01Icon} />
-          <span>{name}</span>
-          <Icon i={ArrowDown01Icon} size={15} />
         </button>
+        {!work ? (
+          <span className="productName">{t('Sewing pattern checker', '服装纸样检查器')}</span>
+        ) : (
+          <>
+            <i />
+            <button className="file" onClick={() => show('file')}>
+              <Icon i={File01Icon} />
+              <span>{name}</span>
+              <Icon i={ArrowDown01Icon} size={15} />
+            </button>
+          </>
+        )}
         <div className="spacer" />
+        {!work && (
+          <button className="learnGuide" onClick={() => show('help')}>
+            <Icon i={BookOpen01Icon} />
+            {t('Quick guide', '使用指南')}
+          </button>
+        )}
         <a
           className="icon github"
           aria-label="GitHub"
@@ -224,22 +302,31 @@ function App() {
           onClick={() => setDark(!dark)}
         />
         <i className="sep" />
-        <Button
-          className="outline import"
-          i={Upload01Icon}
-          label={modalTitles.import}
-          onClick={importDialog}
-        >
-          <span>{modalTitles.import}</span>
-        </Button>
-        <Button
-          className="primary"
-          i={PlayIcon}
-          label={t('Run checks', '运行检查')}
-          onClick={() => run(p, limits, true)}
-        >
-          <span>{t('Run checks', '运行检查')}</span>
-        </Button>
+        {!work ? (
+          <button className="outline toWork" onClick={() => navigate('workspace')}>
+            {opened ? t('Resume workspace', '返回工作台') : t('Open workspace', '进入工作台')}
+            <Icon i={ArrowRight02Icon} size={17} />
+          </button>
+        ) : (
+          <>
+            <Button
+              className="outline import"
+              i={Upload01Icon}
+              label={modalTitles.import}
+              onClick={importDialog}
+            >
+              <span>{modalTitles.import}</span>
+            </Button>
+            <Button
+              className="primary"
+              i={PlayIcon}
+              label={t('Run checks', '运行检查')}
+              onClick={() => run(p, limits, true)}
+            >
+              <span>{t('Run checks', '运行检查')}</span>
+            </Button>
+          </>
+        )}
       </header>
       <input
         ref={input}
@@ -251,145 +338,169 @@ function App() {
           e.target.value = ''
         }}
       />
-      <div className="workspace">
-        {drawer && (
-          <button
-            className="backdrop"
-            aria-label={t('Dismiss', '关闭抽屉')}
-            onClick={() => setDrawer(undefined)}
-          />
-        )}
-        <aside className={'left ' + (drawer === 'pieces' ? 'shown' : '')}>
-          <div className="stack">
-            <section>
-              <div className="heading">
-                <h2>
-                  {t('Pattern pieces', '裁片')} <small>{p.pieces.length}</small>
-                </h2>
-                <Button
-                  label={t('Toggle all pieces', '切换全部裁片')}
-                  i={hidden.length ? EyeOffIcon : EyeIcon}
-                  onClick={() => setHidden(hidden.length ? [] : p.pieces.map((v) => v.id))}
-                />
-              </div>
-              {p.pieces.map((piece) => (
-                <div
-                  key={piece.id}
-                  className={
-                    'layer shape ' +
-                    (selected === piece.id ? 'chosen ' : '') +
-                    (hidden.includes(piece.id) ? 'off' : '')
-                  }
-                >
-                  <button
-                    onClick={() => {
-                      select(selected === piece.id ? '' : piece.id)
-                      setHidden(hidden.filter((v) => v !== piece.id))
-                      setDrawer(undefined)
-                    }}
-                  >
-                    <Mini d={p.paths[piece.id][Math.floor(p.sizes.length / 2)]} />
-                    <span>
-                      {local(piece.name, t)}
-                      <small>{piece.id}</small>
-                    </span>
-                  </button>
-                  <Button
-                    label={t('Visibility ', '显示 ') + local(piece.name, t)}
-                    i={hidden.includes(piece.id) ? EyeOffIcon : EyeIcon}
-                    onClick={() => toggle(piece.id)}
-                  />
-                </div>
-              ))}
-            </section>
-            <section>
-              <div className="heading">
-                <h2>{t('Size layers', '尺码图层')}</h2>
-                <button className="link" onClick={() => setLayers(all(p))}>
-                  {t('Show all', '显示全部')}
-                </button>
-              </div>
-              {p.sizes.map((s, i) => (
-                <div key={s} className={'layer size ' + (layers.includes(i) ? '' : 'off')}>
-                  <button
-                    title={t('Isolate ', '单独显示 ') + s}
-                    onClick={() => setLayers(layers.length === 1 && layers.includes(i) ? all(p) : [i])}
-                  >
-                    <i style={{ background: palette[i] }} />
-                    {local(s, t)}
-                  </button>
-                  <Button
-                    label={t('Visibility ', '显示 ') + s}
-                    i={layers.includes(i) ? EyeIcon : EyeOffIcon}
-                    disabled={layers.includes(i) && layers.length === 1}
-                    onClick={() =>
-                      setLayers(layers.includes(i) ? layers.filter((j) => j !== i) : [...layers, i])
-                    }
-                  />
-                </div>
-              ))}
-            </section>
-          </div>
-          <div className="bottom">
-            {(['lab', 'help'] as const).map((k, i) => (
-              <Button
-                key={k}
-                label={modalTitles[k]}
-                i={i ? HelpCircleIcon : FlaskConicalIcon}
-                onClick={() => show(k)}
-              >
-                {modalTitles[k]}
-              </Button>
-            ))}
-          </div>
-        </aside>
-        <Board
-          key={revision}
-          {...{ p, t, active, issues, hidden, layers, selected, select, wide }}
-          expand={() => setWide(!wide)}
-          pick={(r) => pick(r, true)}
+      {!work ? (
+        <Start
+          key={screen}
+          t={t}
+          resume={opened ? () => navigate('workspace') : undefined}
+          learn={screen === 'learn'}
+          begin={() => navigate('learn')}
+          home={() => navigate('home')}
+          open={load}
+          upload={() => input.current?.click()}
+          guide={importDialog}
         />
-        <aside className={'right ' + (drawer === 'results' ? 'shown' : '')} ref={list}>
-          <Inspection
-            {...{ p, t, active, issues, results, limits, name, passed, tab }}
-            pick={(r) => pick(r)}
-            settings={() => show('settings')}
-          />
-        </aside>
-      </div>
-      <nav>
-        <Button
-          i={Layers01Icon}
-          label={t('Layers', '图层')}
-          onClick={() => setDrawer(drawer === 'pieces' ? undefined : 'pieces')}
-        >
-          {t('Layers', '图层')}
-        </Button>
-        {drawer && (
-          <Button i={Cancel01Icon} label={t('Close', '关闭')} onClick={() => setDrawer(undefined)} />
-        )}
-        <Button
-          i={ScanIcon}
-          label={t('Results', '结果')}
-          onClick={() => setDrawer(drawer === 'results' ? undefined : 'results')}
-        >
-          {t('Results', '结果')} ({issues.length})
-        </Button>
-      </nav>
-      <footer>
-        <span>
-          <i />
-          {t('Local only', '仅本地运行')}
-        </span>
-        <i />
-        {p.pieces.length} {t('pieces', '片')} · {p.sizes.length} {t('sizes', '个尺码')}
-        <div className="spacer" />
-        {results.length} {t('checks', '项检查')}
-        <i />
-        mm
-        <i />
-        v1.3.0
-      </footer>
+      ) : (
+        <>
+          <div className="workspace">
+            {drawer && (
+              <button
+                className="backdrop"
+                aria-label={t('Dismiss', '关闭抽屉')}
+                onClick={() => setDrawer(undefined)}
+              />
+            )}
+            <aside className={'left ' + (drawer === 'pieces' ? 'shown' : '')}>
+              <div className="stack">
+                <section>
+                  <div className="heading">
+                    <h2>
+                      {t('Pattern pieces', '裁片')} <small>{p.pieces.length}</small>
+                    </h2>
+                    <Button
+                      label={t('Toggle all pieces', '切换全部裁片')}
+                      i={hidden.length ? EyeOffIcon : EyeIcon}
+                      onClick={() => setHidden(hidden.length ? [] : p.pieces.map((v) => v.id))}
+                    />
+                  </div>
+                  {p.pieces.map((piece) => (
+                    <div
+                      key={piece.id}
+                      className={
+                        'layer shape ' +
+                        (selected === piece.id ? 'chosen ' : '') +
+                        (hidden.includes(piece.id) ? 'off' : '')
+                      }
+                    >
+                      <button
+                        onClick={() => {
+                          select(selected === piece.id ? '' : piece.id)
+                          setHidden(hidden.filter((v) => v !== piece.id))
+                          setDrawer(undefined)
+                        }}
+                      >
+                        <Mini d={p.paths[piece.id][Math.floor(p.sizes.length / 2)]} />
+                        <span>
+                          {local(piece.name, t)}
+                          <small>{piece.id}</small>
+                        </span>
+                      </button>
+                      <Button
+                        label={t('Visibility ', '显示 ') + local(piece.name, t)}
+                        i={hidden.includes(piece.id) ? EyeOffIcon : EyeIcon}
+                        onClick={() => toggle(piece.id)}
+                      />
+                    </div>
+                  ))}
+                </section>
+                <section>
+                  <div className="heading">
+                    <h2>{t('Size layers', '尺码图层')}</h2>
+                    <button className="link" onClick={() => setLayers(all(p))}>
+                      {t('Show all', '显示全部')}
+                    </button>
+                  </div>
+                  {p.sizes.map((s, i) => (
+                    <div key={s} className={'layer size ' + (layers.includes(i) ? '' : 'off')}>
+                      <button
+                        title={t('Isolate ', '单独显示 ') + s}
+                        onClick={() =>
+                          setLayers(layers.length === 1 && layers.includes(i) ? all(p) : [i])
+                        }
+                      >
+                        <i style={{ background: palette[i] }} />
+                        {local(s, t)}
+                      </button>
+                      <Button
+                        label={t('Visibility ', '显示 ') + s}
+                        i={layers.includes(i) ? EyeIcon : EyeOffIcon}
+                        disabled={layers.includes(i) && layers.length === 1}
+                        onClick={() =>
+                          setLayers(layers.includes(i) ? layers.filter((j) => j !== i) : [...layers, i])
+                        }
+                      />
+                    </div>
+                  ))}
+                </section>
+              </div>
+              <div className="bottom">
+                {(['lab', 'help'] as const).map((k, i) => (
+                  <Button
+                    key={k}
+                    label={modalTitles[k]}
+                    i={i ? HelpCircleIcon : FlaskConicalIcon}
+                    onClick={() => show(k)}
+                  >
+                    {modalTitles[k]}
+                  </Button>
+                ))}
+              </div>
+            </aside>
+            <Board
+              key={revision}
+              {...{ p, t, active, issues, hidden, layers, selected, select, wide }}
+              expand={() => setWide(!wide)}
+              pick={(r) => pick(r, true)}
+            />
+            <aside className={'right ' + (drawer === 'results' ? 'shown' : '')} ref={list}>
+              <Inspection
+                {...{ p, t, active, issues, results, limits, name, passed, tab, focus, isolated }}
+                pick={(r) => pick(r)}
+                settings={() => show('settings')}
+              />
+            </aside>
+          </div>
+          <nav>
+            <Button
+              i={Layers01Icon}
+              label={t('Layers', '图层')}
+              onClick={() => setDrawer(drawer === 'pieces' ? undefined : 'pieces')}
+            >
+              {t('Layers', '图层')}
+            </Button>
+            {drawer && (
+              <Button i={Cancel01Icon} label={t('Close', '关闭')} onClick={() => setDrawer(undefined)} />
+            )}
+            <Button
+              i={ScanIcon}
+              label={t('Results', '结果')}
+              onClick={() => setDrawer(drawer === 'results' ? undefined : 'results')}
+            >
+              {t('Results', '结果')} ({issues.length})
+            </Button>
+          </nav>
+          <footer>
+            <span>
+              <i />
+              {t('Local only', '仅本地运行')}
+            </span>
+            <i />
+            {p.pieces.length} {t('pieces', '片')} · {p.sizes.length} {t('sizes', '个尺码')}
+            <div className="spacer" />
+            {results.length} {t('checks', '项检查')}
+            <i />
+            mm
+            <i />
+            v1.4.0
+          </footer>
+        </>
+      )}
+      {dragging && !dialog && (
+        <div className="dropPattern">
+          <Icon i={Upload01Icon} size={36} />
+          {t('Drop an SVG or JSON pattern to check it', '松开鼠标，检查 SVG 或 JSON 纸样')}
+        </div>
+      )}
       {toast && (
         <div role="status">
           <Icon i={CheckmarkCircle02Icon} />
@@ -414,6 +525,7 @@ function App() {
               {...{ limits, t }}
               pattern={p}
               save={(l, updated) => {
+                setOpened(true)
                 setP(updated)
                 setLimits(l)
                 run(updated, l, true)
@@ -431,25 +543,54 @@ function App() {
               }}
             />
           )}
-          {dialog === 'help' && <Guide t={t} />}
+          {dialog === 'help' && <Guide t={t} practice={() => navigate('learn')} />}
           {dialog === 'import' && (
             <>
-              <p>
-                {t(
-                  'Choose a SeamLint SVG, supported FreeSewing 4.10.2 SVG, GarmentCode / Garment Pattern Generator JSON, or FoldCraft v1/v2 JSON. Check planned ease in settings. Files up to 2 MB stay on this device.',
-                  '支持 SeamLint 标注 SVG、指定 FreeSewing 4.10.2 SVG、GarmentCode 和 Garment Pattern Generator 的 JSON，以及FoldCraft v1/v2 JSON。请在设置中核对预设吃势。文件上限 2 MB，始终留在本机。',
-                )}
-              </p>
               {failure && (
                 <p role="alert" className="error">
-                  {t(
-                    'Cannot read this file. Check the format or try the sample below.',
-                    '文件无法读取，请检查格式或使用下方示例。',
-                  )}
+                  {failure === 'size'
+                    ? t(
+                        'This file exceeds 2 MB. Export a single size and try again.',
+                        '文件超过 2 MB，请单独导出一个尺码再试。',
+                      )
+                    : failure === 'extension'
+                      ? t(
+                          'Choose a supported SVG or JSON file. PDF, DXF and photos cannot be checked.',
+                          '请选择支持的 SVG 或 JSON。暂时无法检查 PDF、DXF 或照片。',
+                        )
+                      : t(
+                          'The stitch pairs or outlines could not be read. Ordinary drawings need seam annotations. Try the sample below.',
+                          '未能读取拼缝关系或裁片轮廓。普通矢量图需要先标注拼缝，可下载下方示例对照。',
+                        )}
                 </p>
               )}
+              <div className="guide">
+                <p>
+                  {t(
+                    'Choose a file or drop it onto the page. Checks run on this device. Maximum file size is 2 MB.',
+                    '选择文件或直接拖到页面上，SeamLint 会在本机自动检查。单个文件最大 2 MB。',
+                  )}
+                </p>
+                <p>
+                  <strong>SVG</strong>
+                  {t(
+                    'Use a SeamLint file with paired edges, or a default FreeSewing 4.10.2 export for Aaron, Teagan, Sven, Hugo or Penelope.',
+                    '支持标明哪些边要缝合的 SeamLint 文件，以及 FreeSewing 4.10.2 的 Aaron、Teagan、Sven、Hugo 和 Penelope 默认版型。',
+                  )}
+                </p>
+                <p>
+                  <strong>JSON</strong>
+                  {t(
+                    'Use a pattern with stitch pairs from GarmentCode, Garment Pattern Generator or FoldCraft v1/v2.',
+                    '支持 GarmentCode、Garment Pattern Generator 或 FoldCraft v1/v2 中带拼缝信息的纸样。',
+                  )}
+                </p>
+              </div>
               <button className="primary" disabled={busy} onClick={() => input.current?.click()}>
                 {t('Choose SVG or JSON', '选择 SVG 或 JSON')}
+              </button>
+              <button className="link" onClick={() => navigate('learn')}>
+                {t('Try without a file', '没有文件？用示例练习')}
               </button>
               <div className="buttons">
                 <button

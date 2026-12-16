@@ -2,16 +2,18 @@
 
 前后侧缝都是 260 mm，为什么车到对位点时会错开 8.4 mm？SeamLint 会逐段比较两条缝合线，标出互相抵消的局部偏差，再核对各尺码的放码增量。
 
-[在线使用](https://linyshdhhcb.github.io/seamlint/) · [English](README.md) · [SVG 格式说明](docs/format.md) · [自动化检查](https://github.com/linyshdhhcb/seamlint/actions/workflows/check.yml)
+[在线使用](https://linyshdhhcb.github.io/seamlint/) · [互动练习](https://linyshdhhcb.github.io/seamlint/#learn) · [直接进工作台](https://linyshdhhcb.github.io/seamlint/#workspace) · [English](README.md) · [SVG 格式说明](docs/format.md) · [自动化检查](https://github.com/linyshdhhcb/seamlint/actions/workflows/check.yml)
 
-![SeamLint 的五尺码 T 恤示例与局部偏差检查结果](docs/workspace.png)
+![SeamLint 首页对比 T 恤前后片的剪口位置](docs/start-zh.png)
 
 ## 快速体验
 
-1. 点击图上的 **1 号标记**。M 码前片到对位点为 132.4 mm，后片为 124.0 mm。下一段恰好反向偏差 8.4 mm，所以整条侧缝总长仍然相等。
-2. 点击尺码单独查看轮廓，点击眼睛切换可见性。隐藏图层不影响检查范围。点击问题列表可以调出相关图层。
+1. 点击「跟着示例试一遍」。从腋下量到剪口，前片是 132.4 mm，后片是 124 mm。拖动滑块把前片剪口移到 124 mm，看看两段缝边怎样一起对齐。练习只改变示例。
+2. 在首页打开「宽松 T 恤」，点击图上的编号阅读偏差说明。选择「只看相关裁片和尺码」可以隐藏无关图层。点击左上角的 SeamLint 可回到首页。在当前标签页中切回工作台可以继续检查，刷新或更换文件会清除原来的工作。
 3. 点击顶部文件名，加载无错误参考版。在「测试实验室」随机植入一处错误，或运行可复现的评估。结果面板的「检查设置」可以调整阈值。
 4. 下载并导入[两片式样本](examples/two-panels.svg)。将副本中的 `108` 改为 `100` 后重新导入，五项检查应全部通过。可以从文件菜单保存 SVG，或在结果面板导出 JSON 报告。
+
+已有纸样时，直接拖入支持的 SVG 或 JSON 即可自动检查。可以收藏[工作台直达链接](https://linyshdhhcb.github.io/seamlint/#workspace)跳过首页。
 
 快捷键 **V** 选择、**H** 平移、**0** 适应画布。拖动空白处平移，滚轮缩放，100% 表示适应窗口。支持中英文、深浅主题和手机布局。
 

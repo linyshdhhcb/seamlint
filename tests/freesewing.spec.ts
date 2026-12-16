@@ -105,7 +105,7 @@ function controls({ id, source }: { id: string; source: string }) {
 
 test('50 FreeSewing drafts, native lengths and controlled edits', async ({ page }) => {
   test.setTimeout(90000)
-  await page.goto('/')
+  await page.goto('/#workspace')
   const files = fixtures()
   expect(Object.keys(files)).toHaveLength(50)
   const rows = ['draft,seam,rule,a_mm,b_mm,delta_mm,status,chromium_delta_mm,interval']
@@ -210,7 +210,7 @@ test('50 FreeSewing drafts, native lengths and controlled edits', async ({ page 
   )
 })
 test('a documented ease value persists in reports without changing geometry', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#workspace')
   await page.locator('.file').click()
   await page.getByRole('button', { name: 'Hugo', exact: true }).click()
   await page.getByLabel('Check settings').click()
@@ -235,7 +235,7 @@ test('a documented ease value persists in reports without changing geometry', as
 })
 
 test('examples are selectable, compound intervals render and survive saving', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#workspace')
   for (const name of ['Aaron', 'Penelope', 'Hugo', 'Teagan', 'Sven']) {
     await page.locator('.file').click()
     await page.getByRole('button', { name, exact: true }).click()

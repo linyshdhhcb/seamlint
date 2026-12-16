@@ -20,7 +20,7 @@ test('33 third-party JSON files and their SVG inspection copies', async ({ page 
   expect(Object.keys(files)).toHaveLength(33)
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
-  await page.goto('/')
+  await page.goto('/#workspace')
   for (const [key, text] of Object.entries(files)) {
     const p = parsePattern(text)
     expect(p).toEqual(parsePattern(reduced[key]))
@@ -42,7 +42,7 @@ test('33 third-party JSON files and their SVG inspection copies', async ({ page 
 })
 
 test('source permission, interval targets and report survive an inspection copy', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#workspace')
   await open(page, 'local-ease.json', garmentFiles()['fc/local-ease'])
   await expect(page.locator('.stats .error span')).toHaveText('0')
   await expect(page.locator('.stats .warning span')).toHaveText('1')
@@ -74,7 +74,7 @@ test('source permission, interval targets and report survive an inspection copy'
 test('four JSON examples load offline and malformed input preserves last good pattern', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/#workspace')
   await page.context().setOffline(true)
   for (const name of ['GPG tee', 'FoldCraft dress', 'GarmentCode pencil dress', 'GarmentCode hoodie']) {
     await page.locator('.file').click()

@@ -335,19 +335,19 @@ export function Lab({ t, limits, inject }: { t: Translate; limits: Limits; injec
     </>
   )
 }
-export function Guide({ t }: { t: Translate }) {
+export function Guide({ t, practice }: { t: Translate; practice: () => void }) {
   return (
     <>
       <p>
         {t(
-          'Select a numbered marker or a result to compare matching stitch lines. A positive deviation means the first measurement exceeds the second after subtracting the intended difference.',
-          '点击编号或检查项比较缝合线。正偏差表示第一项减第二项后超过预期差值。',
+          'SeamLint compares the edges you plan to sew together. Try lining up two pieces of a T-shirt before opening your own pattern.',
+          'SeamLint 帮你检查纸样上要缝在一起的两条边。没有纸样也可以先拿 T 恤练习，试着对齐前片和后片。',
         )}
       </p>
       <p>
         {t(
-          'Seam length compares full curves. Interval length checks the worst segment even when totals match. When only the final segment and the total fail in the same direction and all marks align within tolerance, one issue shows both values. Grading compares the second edge against its previous size.',
-          '缝长匹配比较完整曲线。分段缝长检查会找出偏差最大的区间，即使总长相同。当总长和末段同向超限、其余各段及对位点偏差均在容差内时，两项合并展示。放码检查比较第二条缝边与上一尺码的长度变化。',
+          'Open a sample or import a supported file. Checks run automatically. Pick a numbered marker to see the two edges and the difference in millimetres.',
+          '选择示例或导入支持的文件后，系统会自动检查。点图上的编号，看要拼接的两条边相差多少毫米。',
         )}
       </p>
       <p>
@@ -356,6 +356,32 @@ export function Guide({ t }: { t: Translate }) {
           '点击尺码单独显示，用眼睛图标切换图层。拖动画布平移，滚轮缩放。',
         )}
       </p>
+      <div className="guide">
+        <p>
+          <strong>{t('Notch', '剪口')}</strong>
+          {t(
+            'A small mark showing where two fabric pieces should meet.',
+            '布片边缘用于对齐的小记号。两条边总长相同，剪口也可能错位。',
+          )}
+        </p>
+        <p>
+          <strong>{t('Ease', '吃势')}</strong>
+          {t(
+            'Extra length you intentionally sew into a shorter edge. Set the target in Check settings before changing the pattern.',
+            '有时一条边会特意多留一些长度，缝制时把它均匀分配到另一条边上。在检查设置里填入预期差值，再判断是否要改纸样。',
+          )}
+        </p>
+        <p>
+          <strong>{t('Grading', '放码')}</strong>
+          {t(
+            'How the pattern changes from one size to the next.',
+            '从一个尺码到相邻尺码时，纸样各部位尺寸的变化。',
+          )}
+        </p>
+      </div>
+      <button className="primary" onClick={practice}>
+        {t('Try the guided example', '跟着示例试一遍')}
+      </button>
       <p className="mono">
         V {t('Select', '选择')}　H {t('Pan', '平移')}　0 {t('Fit', '适应画布')}
       </p>

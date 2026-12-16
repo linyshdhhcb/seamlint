@@ -1,0 +1,514 @@
+header button.wordmark:not(.file) {
+  color: var(--ink);
+}
+header .wordmark:hover {
+  background: transparent;
+  color: var(--accent);
+}
+.startBar {
+  padding-inline: max(5vw, (100vw - 1200px)/2);
+  height: 78px;
+  gap: 8px;
+}
+.startBar .productName {
+  border-left: 1px solid var(--ticks);
+  padding-left: 18px;
+  margin-left: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.startBar .toWork {
+  font-size: 14px;
+  min-height: 40px;
+}
+.startBar .learnGuide {
+  margin-right: 8px;
+}
+.start {
+  width: 100%;
+  flex: 1;
+  overflow: auto;
+  padding: clamp(34px, 6vh, 84px) max(5vw, (100vw - 1200px)/2) 42px;
+}
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  align-items: center;
+  gap: 5%;
+}
+.introCopy {
+  padding-block: 12px;
+}
+.intro h1 {
+  display: block;
+  font-size: clamp(42px, 4.3vw, 66px);
+  letter-spacing: -0.057em;
+  line-height: 1.09;
+  font-weight: 740;
+  outline: none;
+}
+:lang(zh) .intro h1 {
+  font-size: clamp(37px, 3.9vw, 58px);
+  line-height: 1.28;
+  letter-spacing: -0.04em;
+}
+.introCopy p {
+  font-size: clamp(16px, 1.25vw, 18px);
+  color: var(--muted);
+  line-height: 1.72;
+  margin: 21px 0 30px;
+  max-width: 445px;
+  text-wrap: pretty;
+}
+.startActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.startActions button {
+  font-size: 15px;
+  min-height: 49px;
+  border-radius: 10px;
+  padding: 0 19px;
+  gap: 9px;
+}
+.startActions .primary {
+  box-shadow: 0 4px 10px #4734cf22;
+}
+.privacy,
+.introCopy > small {
+  display: flex;
+  color: var(--muted);
+  font-size: 13px;
+  gap: 6px;
+  margin-top: 15px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.privacy button {
+  font-size: 13px;
+  min-height: 26px;
+  padding: 0 2px;
+}
+.comparison {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 20px;
+  border: 1px solid var(--edge);
+  background:
+    radial-gradient(var(--dots) 0.75px, transparent 1px) center / 18px 18px,
+    var(--paper);
+  padding: 16px 22px 0;
+}
+.compareTop,
+.comparison figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  font-weight: 560;
+}
+.compareTop {
+  min-height: 39px;
+}
+.compareTop > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.beforeAfter {
+  display: flex;
+  align-items: center;
+  background: var(--soft);
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--edge);
+}
+.beforeAfter button {
+  padding: 0 13px;
+  min-height: 30px;
+  color: var(--muted);
+  border-radius: 6px;
+}
+.beforeAfter [aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 1px 4px #1d21301f;
+}
+.paperDemo {
+  display: block;
+  width: 95%;
+  max-height: clamp(300px, 43vh, 425px);
+  margin: 0 auto 9px;
+  overflow: visible;
+}
+.paperDemo text {
+  text-anchor: middle;
+  fill: currentColor;
+}
+.cutA {
+  color: #3e6ed4;
+}
+.cutB {
+  color: #7756d7;
+}
+[data-theme='dark'] .cutA {
+  color: #83b7ff;
+}
+[data-theme='dark'] .cutB {
+  color: #b39aff;
+}
+.comparison figcaption {
+  border-top: 1px solid var(--edge);
+  padding: 16px 22px;
+  width: calc(100% + 44px);
+  background: var(--surface);
+  border-radius: 0 0 20px 20px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.comparison figcaption span {
+  color: var(--ink);
+  font-weight: 610;
+  font-size: 14px;
+}
+.library {
+  margin-top: clamp(40px, 6vh, 70px);
+}
+.library h2 {
+  font-size: 20px;
+  letter-spacing: -0.035em;
+  margin-bottom: 20px;
+}
+.library > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.library button {
+  padding: 14px 16px 14px 14px;
+  gap: 16px;
+  text-align: left;
+  justify-content: flex-start;
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+}
+.library button:hover {
+  border-color: var(--accent);
+  background: var(--paper);
+}
+.library button > svg:first-child {
+  background: var(--wash);
+  width: clamp(68px, 6vw, 90px);
+  height: 76px;
+  border-radius: 8px;
+  padding: 9px;
+  color: var(--accent);
+}
+.library button:nth-child(2) > svg:first-child {
+  color: var(--pass);
+  background: color-mix(in srgb, var(--pass) 9%, var(--surface));
+}
+.library button:nth-child(3) > svg:first-child {
+  color: var(--cutInk, #3965b8);
+  background: color-mix(in srgb, #528ef9 11%, var(--surface));
+}
+[data-theme='dark'] .library {
+  --cutInk: #9dbfff;
+}
+.library button > svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.library b {
+  font-weight: 635;
+  font-size: 16px;
+}
+.library small {
+  display: block;
+  font-weight: 440;
+  font-size: 13px;
+  margin-top: 7px;
+}
+.steps,
+.slideMark div,
+.slideMark label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.steps {
+  margin: 0 0 28px;
+  max-width: 430px;
+  color: var(--muted);
+}
+.steps button {
+  margin-left: -8px;
+}
+.lesson .intro h1 {
+  font-size: clamp(32px, 3.4vw, 46px);
+  line-height: 1.24;
+}
+.lesson .intro {
+  min-height: min(650px, 75vh);
+}
+.slideMark {
+  margin: 0 0 24px;
+  max-width: 435px;
+}
+.slideMark input {
+  width: 100%;
+  margin: 6px 0 0;
+  height: 32px;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+.slideMark div {
+  font-size: 12px;
+  color: var(--muted);
+}
+.slideMark b {
+  color: var(--accent);
+  font-size: 15px;
+}
+.explain {
+  margin: 0 13px 12px;
+  line-height: 1.62;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.explain p {
+  color: var(--muted);
+  margin-top: 5px;
+}
+.explain button {
+  padding: 0 4px;
+  margin: 6px 0 0 -4px;
+  min-height: 30px;
+  font-size: 12px;
+}
+.empty p {
+  margin: 10px auto;
+  max-width: 32ch;
+  line-height: 1.6;
+}
+.guide strong {
+  display: block;
+  color: var(--ink);
+}
+@media (max-width: 1100px) {
+  .intro {
+    gap: 3%;
+    grid-template-columns: minmax(0, 0.93fr) minmax(0, 1.07fr);
+  }
+  .startActions button {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+  .library button {
+    gap: 10px;
+    padding: 10px;
+  }
+  .library small {
+    font-size: 12px;
+  }
+  .library button > svg:first-child {
+    width: 62px;
+    height: 62px;
+  }
+  .privacy {
+    font-size: 12px;
+  }
+}
+@media (max-width: 900px) {
+  .start {
+    padding: 22px max(5vw, (100vw - 610px)/2) 36px;
+  }
+  .startBar {
+    height: 62px;
+    padding: 0 4vw;
+    gap: 3px;
+  }
+  .startBar .productName {
+    display: none;
+  }
+  .startBar .toWork {
+    margin-left: 5px;
+    padding: 0 10px;
+    font-size: 13px;
+    min-height: 36px;
+  }
+  .intro,
+  .lesson .intro {
+    display: flex;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 18px;
+    min-height: 0;
+  }
+  .introCopy {
+    padding: 0;
+  }
+  .introCopy p {
+    margin: 12px 0 18px;
+    line-height: 1.6;
+    font-size: 15px;
+    max-width: none;
+  }
+  .intro h1 br {
+    display: none;
+  }
+  .intro h1,
+  :lang(zh) .intro h1 {
+    font-size: clamp(28px, 5vw, 36px);
+    line-height: 1.24;
+  }
+  .startActions button {
+    min-height: 43px;
+  }
+  .privacy,
+  .introCopy > small {
+    margin-top: 9px;
+    font-size: 12px;
+  }
+  .privacy button {
+    font-size: 12px;
+  }
+  .comparison {
+    padding: 12px 14px 0;
+    border-radius: 14px;
+  }
+  .comparison figcaption {
+    padding: 12px 14px;
+    width: calc(100% + 28px);
+    border-radius: 0 0 14px 14px;
+  }
+  .paperDemo {
+    max-height: 290px;
+    width: 100%;
+    margin: 5px 0;
+  }
+  .library {
+    margin-top: 28px;
+  }
+  .library h2 {
+    font-size: 17px;
+    margin-bottom: 12px;
+  }
+  .library > div {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .library button {
+    padding: 10px 14px;
+    gap: 16px;
+  }
+  .library b {
+    font-size: 15px;
+  }
+  .steps {
+    margin-bottom: 8px;
+    max-width: none;
+  }
+  .lesson .introCopy {
+    display: contents;
+  }
+  .lesson .intro {
+    gap: 12px;
+  }
+  .lesson .comparison {
+    order: 1;
+  }
+  .lesson .slideMark {
+    order: 2;
+    max-width: none;
+    margin: 4px 0 0;
+  }
+  .lesson .startActions {
+    order: 3;
+    margin-top: 4px;
+  }
+  .lesson .introCopy > small {
+    order: 4;
+  }
+  .lesson .steps,
+  .lesson .introCopy p {
+    margin: 0;
+  }
+}
+@media (max-width: 580px) {
+  .startBar .learnGuide,
+  .startBar .toWork svg {
+    display: none;
+  }
+  .startBar .toWork {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  .startBar .wordmark {
+    gap: 6px;
+    font-size: 17px;
+  }
+  .startBar .wordmark img {
+    width: 27px;
+  }
+  .startBar {
+    padding: 0 3.6vw;
+  }
+  .startActions {
+    gap: 8px;
+  }
+  .startActions button {
+    font-size: 13px;
+    gap: 6px;
+    padding-inline: 11px;
+  }
+  .startActions svg {
+    width: 17px;
+  }
+  .compareTop {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .beforeAfter button {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .comparison figcaption,
+  .comparison figcaption span {
+    font-size: 12px;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .privacy {
+    gap: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a {
+    transition: none;
+  }
+}
+.dropPattern {
+  position: fixed;
+  inset: 12px;
+  z-index: 20;
+  border: 2px dashed var(--accent);
+  border-radius: 16px;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 20px;
+  font-weight: 620;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+}
