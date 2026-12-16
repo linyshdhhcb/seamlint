@@ -546,7 +546,7 @@ function App() {
             <i />
             mm
             <i />
-            v1.8.1
+            v1.9.0
           </footer>
         </>
       )}

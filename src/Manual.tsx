@@ -71,6 +71,38 @@ export function Manual({
   limits: Limits
 }) {
   const { rows, unit, name, scan } = sheet
+  const scope = sheet.scope
+  const coverage =
+    sheet.folded !== undefined
+      ? sheet.folded
+        ? t(
+            'Measured with the suspected dart closed. Verify the two legs against the instructions.',
+            '按疑似省道收省后测量。请对照说明核对两条省腿。',
+          )
+        : t(
+            'Raw line selection only. A possible dart was not closed.',
+            '仅量了原始线段。疑似省道未收省。',
+          )
+      : !scope
+        ? ''
+        : !scope.extent
+          ? t(
+              'Only the clicked segments were measured. The seam continues past a possible notch.',
+              '仅量了点中的线段。疑似剪口之外的部分未检查。',
+            )
+          : (scope.extent === scope.available
+              ? t(
+                  'PDF selection covers ' + scope.extent + ' sections.',
+                  'PDF 选区覆盖 ' + scope.extent + ' 段。',
+                )
+              : t(
+                  'PDF selection stops at notch ' + scope.extent + '.',
+                  'PDF 选区止于第 ' + scope.extent + ' 个剪口。',
+                )) +
+            t(
+              ' V openings use their midpoint. Verify the actual stitching line and allowance before cutting.',
+              ' V 形开口按中点估算。裁剪前请核对净缝线和缝份。',
+            )
   const uncertainty = t(
     'Scan estimate only. Recheck small differences on paper before adjusting a pattern.',
     '扫描估算值。微小差异可能来自线宽或扫描变形，修改纸样前请用原件复量。',
@@ -105,25 +137,40 @@ export function Manual({
         )
   }
   const advice =
-    status === 'pass'
-      ? rows.length === 1
+    sheet.folded === false
+      ? t(
+          'Check whether the dart must be sewn first before interpreting this difference.',
+          '请先核对缝制顺序。若要先缝省道，返回选线并勾选收省后再比较。',
+        )
+      : scope && !scope.extent
         ? t(
-            'This compares total lengths only. If there are matching marks, enter separate sections to check their alignment.',
-            '这一行只能比较总长。有剪口时，分段填写才能检查位置。',
+            'Check the sewing instructions. Return to select the intended endpoint before judging the whole seam.',
+            '请核对缝制说明，返回选线选择实际缝合终点。当前结果不能说明整条缝是否对齐。',
           )
-        : t(
-            'You can move on to the next seam. Fit still needs a test sew.',
-            '可以继续检查下一条缝。是否合身还要试穿。',
-          )
-      : total?.status === 'pass'
-        ? t(
-            'Measure again to the matching marks. Check their position before changing the outline.',
-            '请从同一端重新量到剪口，先核对记号位置，再决定是否改轮廓。',
-          )
-        : t(
-            'Measure again from matching ends and check for intentional gathers or extra length.',
-            '请从对应的端点复量，再看说明是否要求抽褶或多留长度。',
-          )
+        : scope && scope.extent < scope.available
+          ? t(
+              'Confirm the seam stops here and the remaining section is left open. Check whether the PDF includes seam allowances.',
+              '请确认这就是开衩起点，后面的部分应留开。若图上只有含缝份的裁剪边，请沿净缝线复量。',
+            )
+          : status === 'pass'
+            ? rows.length === 1
+              ? t(
+                  'This compares total lengths only. If there are matching marks, enter separate sections to check their alignment.',
+                  '这一行只能比较总长。有剪口时，分段填写才能检查位置。',
+                )
+              : t(
+                  'You can move on to the next seam. Fit still needs a test sew.',
+                  '可以继续检查下一条缝。是否合身还要试穿。',
+                )
+            : total?.status === 'pass'
+              ? t(
+                  'Measure again to the matching marks. Check their position before changing the outline.',
+                  '请从同一端重新量到剪口，先核对记号位置，再决定是否改轮廓。',
+                )
+              : t(
+                  'Measure again from matching ends and check for intentional gathers or extra length.',
+                  '请从对应的端点复量，再看说明是否要求抽褶或多留长度。',
+                )
   const notes =
     total && peak
       ? [
@@ -167,6 +214,7 @@ export function Manual({
       [
         'SeamLint · ' + (name.trim() || t('Seam measurements', '缝长测量单')),
         ...(scan ? [uncertainty] : []),
+        ...(coverage ? [coverage] : []),
         headline,
         ...notes,
         '',
@@ -182,6 +230,7 @@ export function Manual({
   return (
     <div className="manual">
       {scan && <p className="tileInfo">{uncertainty}</p>}
+      {coverage && <p className="tileInfo">{coverage}</p>}
       {fromPdf ? (
         <p>
           {t(
@@ -372,6 +421,8 @@ export function Manual({
                 {
                   kind: 'seamlint-measurements',
                   scan,
+                  folded: sheet.folded,
+                  scope,
                   name,
                   inputUnit: unit,
                   unit: 'mm',

@@ -4,7 +4,14 @@ export const blank = () => ({ a: '', b: '', ease: '0' })
 export const columns = ['a', 'b', 'ease'] as const
 export type Row = ReturnType<typeof blank>
 export type Unit = 'cm' | 'mm'
-export type Sheet = { rows: Row[]; unit: Unit; name: string; scan?: boolean }
+export type Sheet = {
+  rows: Row[]
+  unit: Unit
+  name: string
+  scan?: boolean
+  folded?: boolean
+  scope?: { extent: number; available: number }
+}
 export const emptySheet = (): Sheet => ({ rows: [blank()], unit: 'mm', name: '' })
 export const maxRows = 64
 export const display = (n: number) => String(Number(n.toFixed(6)))
@@ -47,6 +54,7 @@ export function convert(rows: Row[], from: Unit, to: Unit) {
 export function readSaved(text: string): Sheet | 'report' | undefined {
   if (!text.trimStart().startsWith('{')) return
   const data = JSON.parse(text)
+  if (data?.kind === 'seamlint-size-review') return 'report'
   if (
     data.version === 1 &&
     data.unit === 'mm' &&
@@ -72,10 +80,19 @@ export function readSaved(text: string): Sheet | 'report' | undefined {
     return rowFromMm(a, b, expected, unit)
   })
   if (!canConvert(rows, unit)) throw Error('Invalid precision')
+  const { extent, available } = data.scope ?? {}
+  const validScope =
+    Number.isInteger(extent) &&
+    Number.isInteger(available) &&
+    extent >= 0 &&
+    extent <= available &&
+    available <= maxRows
   return {
     unit,
     rows,
     ...(data.scan === true ? { scan: true } : {}),
+    ...(typeof data.folded === 'boolean' ? { folded: data.folded } : {}),
+    ...(validScope ? { scope: { extent, available } } : {}),
     name: typeof data.name === 'string' ? data.name.replace(/[\r\n]/g, ' ').slice(0, 60) : '',
   }
 }

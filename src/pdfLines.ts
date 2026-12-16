@@ -10,6 +10,9 @@ export type Line = {
   start: Point
   end: Point
   outline?: number
+  before?: number
+  after?: number
+  dart?: { length: number; d: string; ids: number[]; legs: number[] }
 }
 export type Segment = { points: Point[]; length: number }
 export type Contour = { segments: Segment[]; box: Box; layer: string }
@@ -115,6 +118,118 @@ export function seamRuns(segments: Segment[], emit: (run: Segment[]) => void) {
     }
   emit(segments.slice(start))
 }
+// Link a narrow V only inside the same drawn contour. Keep original line IDs
+// and lengths available for a user who needs to stop at a slit.
+export function markedRuns(segments: Segment[], lines: Line[], emit: (run: Segment[]) => void) {
+  let last: Line | undefined
+  let arms: Segment[] = []
+  let tail: Segment | undefined
+  seamRuns(segments, (run) => {
+    const n = lines.length
+    emit(run)
+    if (lines.length === n) {
+      if (last && arms.length < 3) arms.push(...run.slice(0, 3))
+      return
+    }
+    const line = lines[n]
+    if (last && tail && arms.length === 2 && arms.every((s) => s.points.length === 2)) {
+      const a = last.end,
+        b = line.start,
+        tip = arms[0].points[1]
+      const gap = distance(a, b),
+        depth = distance(mid(a, b), tip)
+      const aligned = (p: Point, q: Point) =>
+        (q[0] - p[0]) * (b[0] - a[0]) + (q[1] - p[1]) * (b[1] - a[1]) > 0.94 * distance(p, q) * gap
+      if (
+        gap >= 0.5 &&
+        gap <= 4 &&
+        depth >= 2 &&
+        depth <= 11 &&
+        depth > gap &&
+        Math.abs(arms[0].length - arms[1].length) < gap * 0.25 &&
+        aligned(tail.points.at(-2)!, a) &&
+        aligned(b, run[0].points[1])
+      ) {
+        last.after = line.id
+        line.before = last.id
+      }
+    }
+    last = line
+    tail = run.at(-1)
+    arms = []
+  })
+}
+// A narrow straight-sided dart can make the side edge look like two unrelated
+// runs. Locate both legs by their exact attachment to the SAME contour.
+export function detectDarts(lines: Line[], runs: Map<Line, Segment[]>, contour: Map<Line, number>) {
+  const endpoints = new Map<string, Line[]>()
+  const key = (layer: string, p: Point) => [layer, Math.floor(p[0]), Math.floor(p[1])].join('/')
+  for (const line of lines) {
+    const run = runs.get(line)!
+    if (run.length !== 1 || run[0].points.length !== 2 || line.length < 30) continue
+    for (const point of [line.start, line.end]) {
+      const k = key(line.layer, point)
+      if (!endpoints.has(k)) endpoints.set(k, [])
+      endpoints.get(k)!.push(line)
+    }
+  }
+  const near = (layer: string, p: Point) => {
+    const found: Line[] = []
+    for (const x of [-1, 0, 1])
+      for (const y of [-1, 0, 1]) {
+        const list = endpoints.get(key(layer, [p[0] + x, p[1] + y]))
+        if (list && list.length < 12) found.push(...list)
+      }
+    return found.filter((l) => Math.min(distance(l.start, p), distance(l.end, p)) < 0.05)
+  }
+  const far = (l: Line, p: Point) => (distance(l.start, p) < 0.05 ? l.end : l.start)
+  for (const line of lines) {
+    const first = runs.get(line)!
+    if (first.length !== 2 && first.length !== 4) continue
+    const next = lines[line.id + 1]
+    const split = first.length === 2
+    if (
+      split &&
+      (!next ||
+        contour.get(line) !== contour.get(next) ||
+        runs.get(next)?.length !== 2 ||
+        distance(line.end, next.start) > 0.01)
+    )
+      continue
+    const edges = split ? [line, next] : [line]
+    if (edges.some((l) => l.before !== undefined || l.after !== undefined || l.dart)) continue
+    const parts = split ? [...first, ...runs.get(next)!] : first
+    if (parts.some((s) => s.points.length !== 2)) continue
+    const a = parts[0].points[1],
+      b = parts[3].points[0],
+      waist = distance(a, b)
+    if (
+      waist < 5 ||
+      waist > 100 ||
+      parts[0].length < 15 ||
+      parts[3].length < 15 ||
+      parts[1].length + parts[2].length > waist * 1.4
+    )
+      continue
+    const u = near(line.layer, a),
+      v = near(line.layer, b)
+    if (u.length !== 1 || v.length !== 1 || u[0] === v[0]) continue
+    const tip = far(u[0], a)
+    if (
+      distance(tip, far(v[0], b)) > 0.05 ||
+      Math.abs(u[0].length - v[0].length) > 0.5 ||
+      u[0].length < waist * 1.3
+    )
+      continue
+    const dart = {
+      length: parts[0].length + parts[3].length,
+      d: pathData([parts[0]]) + pathData([parts[3]]),
+      ids: edges.map((l) => l.id),
+      legs: [u[0].id, v[0].id],
+    }
+    for (const edge of edges) edge.dart = dart
+  }
+}
 export function extractLines(
   pdf: typeof import('pdfjs-dist'),
   list: { fnArray: number[]; argsArray: unknown[][] },
@@ -125,6 +240,9 @@ export function extractLines(
   const { OPS, Util } = pdf
   const { fnArray, argsArray } = list
   const lines: Line[] = []
+  const runs = new Map<Line, Segment[]>()
+  const contour = new Map<Line, number>()
+  let serial = 0
   let matrix = viewport.transform,
     box: Box = [0, 0, viewport.width, viewport.height]
   let usable = true
@@ -160,12 +278,15 @@ export function extractLines(
       return
     const d = pathData(parts)
     lines.push({ id: lines.length, layer: layers.at(-1) ?? '', length, d, start, end })
+    runs.set(lines.at(-1)!, parts)
+    contour.set(lines.at(-1)!, serial)
     if (lines.length > 2000) throw Error('Too many lines')
   }
   function split(segments: Segment[]) {
     if (!segments.length) return
+    serial++
     if (capture) capture({ segments, box, layer: layers.at(-1) ?? '' })
-    else seamRuns(segments, emit)
+    else markedRuns(segments, lines, emit)
   }
   function parse(data: Matrix, close: boolean) {
     let pos = 0,
@@ -285,6 +406,7 @@ export function extractLines(
       }
     }
   }
+  if (!capture) detectDarts(lines, runs, contour)
   return { lines, clipped }
 }
 

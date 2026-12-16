@@ -124,6 +124,51 @@ dialog:has(.pdf) {
   font-weight: 600;
   margin-top: 6px;
 }
+.pdfSizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.pdfSizes button {
+  padding: 4px 8px;
+  min-height: 32px;
+  background: var(--surface);
+  border: 1px solid var(--ticks);
+  border-radius: 7px;
+}
+.pdfSpan {
+  margin-top: 8px;
+  margin-bottom: 4px;
+}
+.pdfSpan label {
+  display: block;
+}
+.pdfSpan select {
+  display: block;
+  width: 100%;
+  margin: 4px 0;
+}
+.pdfGrades table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.pdfGrades :is(th, td) {
+  padding: 4px 2px;
+  border-bottom: 1px solid var(--edge);
+}
+.pdfGrades tr > :first-child {
+  text-align: left;
+}
+.pdfGrades button[aria-pressed='true'] {
+  background: var(--wash);
+  font-weight: bold;
+}
+.pdfGrades button {
+  min-height: 32px;
+}
 .pdfTarget {
   stroke: #2272ed;
   stroke-width: 2;

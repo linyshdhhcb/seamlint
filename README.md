@@ -15,7 +15,7 @@
 
 ### Check your own pattern
 
-**Vector PDF** — Choose **Import pattern** and select a PDF up to 25 MB. Verify the test square. For a tiled pattern, choose **Auto-join pages** (2–100 pages). Review excluded pages and the size layer, then pick two blue stitching lines or confirm a suggested pair in orange. Choose **Check lengths**. You can also select across individual pages. The joined view recovers closed contours shared by overlapping or adjacent vector tiles. It cannot pair notches automatically or infer all seams. See [PDF basics](docs/pdf.md) and [tiled examples and measurements](docs/pdf-tiles.md).
+**Vector PDF** — Choose **Import pattern** and select a PDF up to 25 MB. Verify the test square. For a tiled pattern, choose **Auto-join pages** (2–100 pages). Review excluded pages and the size layer, then pick two blue stitching lines or confirm a suggested pair in orange. Choose **Check lengths**. You can also select across individual pages. The joined view recovers closed contours shared by overlapping or adjacent vector tiles. For matching V notches, choose a stopping mark or walk all linked sections. Confirm any dart closure against the instructions. Compare compatible size layers and review the highlighted geometry. [Four publisher examples](docs/field-check.md) show how sewing order changes the measurements. See [PDF basics](docs/pdf.md) and [tiled examples and measurements](docs/pdf-tiles.md).
 
 **Scanned or image-based PDF** — Open the pattern page to trace closed outlines on the original image. For tiled artwork, try **Auto-join pages**. Check the alignment, use **PDF scale** to calibrate against a known length, and confirm both endpoints before comparing. [Scan tests and limits](docs/pdf-scans.md) explain when to remeasure.
 

@@ -1,4 +1,4 @@
-import { pathData, seamRuns, type Contour, type Box, type Point, type Line } from './pdfLines'
+import { pathData, markedRuns, type Contour, type Box, type Point, type Line } from './pdfLines'
 
 export type Tile = {
   index: number
@@ -255,7 +255,7 @@ export function assemble(tiles: Tile[]): Assembly | undefined {
         pages,
         perimeter: parts.reduce((sum, p) => sum + p.length, 0),
       })
-      seamRuns(parts, (run) => {
+      markedRuns(parts, lines, (run) => {
         const length = run.reduce((sum, p) => sum + p.length, 0)
         if (length < 12) return
         lines.push({

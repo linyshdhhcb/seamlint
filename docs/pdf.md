@@ -15,7 +15,17 @@ For home-print tiles, verify scale first and choose **Auto-join pages**. Review 
 
 The importer reads stroked PDF paths from the operator list. It applies the PDF viewport (including rotation and user units), the graphics state and form transforms before measuring. Bézier lengths use recursive subdivision between chord and control-polygon bounds. Consecutive segments stay together until a direction change of at least 36 degrees. Only runs of at least 12 mm are listed. The page and rectangular clip bounds exclude protruding runs. Complex masks, overlapping strokes, outlined fills and paths broken across printing tiles may give incomplete or misleading candidates.
 
-An optional geometric hint looks for two near-straight inset lines at least 180 mm long with opposing allowance directions. In a joined view they must belong to different closed outlines. Each must have a longer parallel neighbour 4–25 mm away on its own layer. The two allowances must agree within 1 mm and the pair must be unique. The method can still confuse construction lines with seams. It does not infer sewing instructions. It deliberately allows unequal lengths and asks for confirmation before comparison. These checks use selected lengths only. They do not automatically pair notches or identify the size of an unlayered drawing. [Raster tracing](pdf-scans.md) estimates candidate edges separately for scanned and image-based pages.
+An optional geometric hint looks for two near-straight inset lines at least 180 mm long with opposing allowance directions. In a joined view they must belong to different closed outlines. Each must have a longer parallel neighbour 4–25 mm away on its own layer. The two allowances must agree within 1 mm and the pair must be unique. The method can still confuse construction lines with seams. It does not infer sewing instructions. It deliberately allows unequal lengths and asks for confirmation before comparison. The selected lines may end at notches. A short suggestion can cover only part of a seam. SeamLint cannot determine the size of an unlayered drawing. [Raster tracing](pdf-scans.md) estimates candidate edges separately for scanned and image-based pages.
+
+## Checking a seam across sizes
+
+Start with corresponding end sections. When both paths have the same number of recognized narrow V openings, choose the stopping notch for a slit or all sections for a continuous seam. A solid dot marks the start. Distances use the midpoint across each V opening. Check the orientation and notch order visually. Separate strokes, double marks, curves with breaks and unrecognized notches can leave gaps.
+
+A straight-sided dart with two unambiguous legs can be closed for measurement on an original vector page. Confirm the construction order before using this option. It sums the two outside sections and excludes the fabric folded away. Open dart legs can be lost in tile reconstruction.
+
+**Compare sizes** uses same-page size layers with consistent drawing order and nearby, similarly oriented edges. For a unique proposed inset pair it looks for that pair independently on each layer. Hidden or missing layers cannot be assessed. An unmatched row is skipped. The comparison assumes zero ease, even if you edited a separate measurement sheet. The largest signed deviation may be at an internal mark. Select the size and check its lines before interpreting the result. The exported JSON is a review report. Keep the original PDF.
+
+See [actual workflows and independent checks](field-check.md). Only selected geometry is checked. A contour with an included allowance can differ from the stitching line.
 
 ## Public PDF evaluation
 

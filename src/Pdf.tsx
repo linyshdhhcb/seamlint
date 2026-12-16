@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { MinusSignIcon, PlusSignIcon, ArrowRight02Icon, RefreshIcon } from '@hugeicons/core-free-icons'
-import { Button, Icon, type Translate } from './shared'
+import { Button, Icon, download, type Translate } from './shared'
+import { marked, otherSizes, sections, sizeName, stops, walk, walkRows } from './pdfWalk'
 import { extractLines, suggestSides, type Line } from './pdfLines'
 import { maxTilePages, scanTiles } from './pdfScan'
 import { grayscale, trace } from './raster'
@@ -22,7 +23,7 @@ type Page = {
   clipped: number
   layers: Map<string, string>
 }
-type Pick = { scan: boolean; line: Line; page: number; layer: string }
+type Pick = { scan: boolean; line: Line; page: number; layer: string; path: Line[] }
 const mm = (length: number) => length.toFixed(2) + ' mm'
 const commonLayer = (name: string) => /\ball sizes\b|全部尺码|所有尺码/i.test(name)
 
@@ -54,13 +55,22 @@ export function Pdf({
   const [layer, filter] = useState('')
   const [failed, fail] = useState(false)
   const [zoom, scale] = useState(1)
-  const [picked, choose] = useState<Pick[]>([])
+  const [picked, setPicked] = useState<Pick[]>([])
+  const [extent, setExtent] = useState(0)
+  const [folded, fold] = useState(false)
+  function choose(next: Pick[], span = 0, closeDart = false) {
+    fold(closeDart)
+    setPicked(next)
+    setExtent(span)
+  }
   const [hover, highlight] = useState<number>()
   const [sheet, edit] = useState<Sheet>()
   const draft = useRef<{ key: string; sheet: Sheet } | null>(null)
   const [factor, calibrate] = useState(1)
   const pairKey = JSON.stringify([
+    folded,
     factor,
+    extent,
     ...picked.map((p) => [p.page, p.scan, p.line.layer, p.line.id]),
   ])
   const [reference, setReference] = useState('')
@@ -274,18 +284,21 @@ export function Pdf({
     (l) => !layer || !l.layer || l.layer === layer || commonLayer(page.layers.get(l.layer) ?? ''),
   )
   const suggestion = !picked.length && ready ? suggestSides(lines) : undefined
-  const visible = (p: Pick, l: Line) => p.page === index && p.scan === raster && p.line.id === l.id
-  const value = (p: Pick) => Number((p.line.length * factor).toFixed(2))
+  const visible = (p: Pick, l: Line) =>
+    p.page === index && p.scan === raster && p.path.slice(0, extent || 1).some((s) => s.id === l.id)
+  const value = (p: Pick) => sections(p.path, extent, factor, folded).reduce((a, b) => a + b, 0)
   const capture = (line: Line) => ({
     scan: raster,
     line,
     page: index,
     layer: page.layers.get(line.layer) ?? '',
+    path: walk(candidates, line),
   })
   const select = (l: Line) => {
     if (!ready) return
     showOverlay(true)
-    if (picked.some((p) => visible(p, l))) return
+    if (picked.some((p) => visible(p, l) || (p.page === index && l.dart && l.dart === p.line.dart)))
+      return
     confirmScale(false)
     choose([...picked.slice(0, 1), capture(l)])
     highlight(undefined)
@@ -294,6 +307,37 @@ export function Pdf({
     '#' + (l.id + 1) + ' · ' + mm(l.length * factor) + (l.layer ? ' · ' + page.layers.get(l.layer) : '')
   const different =
     picked.length === 2 && picked[0].layer && picked[1].layer && picked[0].layer !== picked[1].layer
+  const paths = picked.map((p) => p.path)
+  const hasMarks = picked.length === 2 && picked.some((p) => marked(p.line))
+  const hasDart =
+    !hasMarks &&
+    picked.length === 2 &&
+    picked.some((p) => p.line.dart) &&
+    picked[0].line.dart !== picked[1].line.dart
+  const available =
+    hasMarks &&
+    paths[0].length === paths[1].length &&
+    paths[0].length > 1 &&
+    !(picked[0].page === picked[1].page && paths[0].some((l) => paths[1].includes(l)))
+      ? paths[0].length
+      : 0
+  const graded =
+    !estimate &&
+    picked.length === 2 &&
+    !different &&
+    (!hasDart || folded) &&
+    (!hasMarks || extent) &&
+    picked.every((p) => p.page === index)
+      ? otherSizes(page.lines, page.layers, paths, extent, factor, limits, folded)
+      : []
+  const checked = graded.filter((s) => s.match)
+  const review = checked.filter((s) => s.match!.status !== 'pass')
+  const repeated =
+    checked.length >= 3 &&
+    review.length === checked.length &&
+    checked.every(
+      (s) => s.match!.total.status !== 'pass' && s.match!.total.delta === checked[0].match!.total.delta,
+    )
   const ratio = Number(reference) / picked[0]?.line.length
   return (
     <div className="pdf">
@@ -344,6 +388,7 @@ export function Pdf({
                 if (e.target.value === layer) return
                 painted(false)
                 filter(e.target.value)
+                if (picked.length === 2 && picked.every((p) => p.page === index)) choose([])
                 highlight(undefined)
               }}
             >
@@ -434,10 +479,31 @@ export function Pdf({
                     <path
                       key={l.id}
                       className={'pdfMark ' + (slot === 0 ? 'edgeA' : slot === 1 ? 'edgeB' : '')}
-                      d={l.d}
+                      d={slot >= 0 && folded && l.dart ? l.dart.d : l.d}
                     />
                   )
                 })}
+                {extent > 0 &&
+                  picked.map(
+                    (p, i) =>
+                      p.page === index &&
+                      lines.some((l) => l.id === p.line.id) && (
+                        <g key={i} pointerEvents="none" className={i ? 'edgeB' : 'edgeA'}>
+                          {stops(p.path, extent).map(([cx, cy], j) => (
+                            <circle
+                              key={j}
+                              cx={cx}
+                              cy={cy}
+                              r={(0.008 * page.width) / zoom}
+                              fill={j ? 'white' : 'currentColor'}
+                              stroke={j ? 'currentColor' : 'white'}
+                              strokeWidth={2}
+                              vectorEffect="non-scaling-stroke"
+                            />
+                          ))}
+                        </g>
+                      ),
+                  )}
               </svg>
             )}
           </div>
@@ -523,6 +589,35 @@ export function Pdf({
               )}
             </p>
           )}
+          {!layer && !picked.length && [...page.layers.values()].some(sizeName) && (
+            <div className="tileInfo">
+              <strong>{t('Start with one size', '先选一个尺码')}</strong>
+              <p>
+                {t(
+                  'Isolate a size before picking the two edges. You can then compare compatible size layers.',
+                  '先单独显示一个尺码，再点选两条对应缝边。图层结构一致时，可一起复核其他尺码。',
+                )}
+              </p>
+              <div className="pdfSizes">
+                {[...page.layers]
+                  .filter(([, name]) => sizeName(name))
+                  .slice(0, 24)
+                  .map(([id, name]) => (
+                    <button
+                      key={id}
+                      disabled={!ready || !!progress}
+                      onClick={() => {
+                        painted(false)
+                        filter(id)
+                        highlight(undefined)
+                      }}
+                    >
+                      {name}
+                    </button>
+                  ))}
+              </div>
+            </div>
+          )}
           <h3>
             {!lines.length
               ? t('No measurable lines', '本页没有可量的线')
@@ -574,6 +669,73 @@ export function Pdf({
             <button className="link proposal" onClick={() => choose(suggestion.map(capture))}>
               {t('Use the two suggested lines in orange', '使用橙色虚线标出的候选边')}
             </button>
+          )}
+          {hasDart && (
+            <div className="tileInfo pdfDart">
+              <strong>
+                {t('Possible dart on edge ', '疑似有省道的缝边 ')}
+                {picked
+                  .map((p, i) => (p.line.dart ? (i ? 'B' : 'A') : ''))
+                  .filter(Boolean)
+                  .join(' + ')}
+              </strong>
+              <p>
+                {t(
+                  'If the instructions say to sew the dart first, join the two straight sections outside its legs. Verify both highlighted ends.',
+                  '如果说明要求先缝省道，请按收省后的长度检查。将合计两条省腿外的直线段，排除折进去的部分。',
+                )}
+              </p>
+              <label>
+                <input type="checkbox" checked={folded} onChange={(e) => fold(e.target.checked)} />
+                {t('Measure after closing the dart', '按收省后的长度测量')}
+              </label>
+            </div>
+          )}
+          {hasMarks && (
+            <div className="tileInfo pdfSpan">
+              <strong>{t('Possible V notches', '疑似 V 形剪口')}</strong>
+              {available ? (
+                <>
+                  <p>
+                    {t(
+                      'Start at matching ends. Stop at a notch for a slit, or continue through the marks. Verify the highlighted edges.',
+                      '从对应的一端开始。开衩通常只缝到剪口，连续侧缝可跨过剪口。请按说明核对高亮范围。',
+                    )}
+                  </p>
+                  <label>
+                    {t('Measure', '测量范围')}
+                    <select value={extent} onChange={(e) => setExtent(Number(e.target.value))}>
+                      <option value={0}>{t('Clicked lines only', '仅点中的线段')}</option>
+                      {paths[0].map((_, i) => (
+                        <option key={i} value={i + 1}>
+                          {i === available - 1
+                            ? t('All ' + available + ' sections', '全部 ' + available + ' 段')
+                            : t('To notch ' + (i + 1), '至第 ' + (i + 1) + ' 个剪口')}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <small>
+                    {extent
+                      ? t(
+                          'Solid dot = start. Each V is measured at the centre of its opening.',
+                          '实心点为起点，V 形开口按中点估算。',
+                        )
+                      : t(
+                          'The current selection excludes the rest of the seam.',
+                          '当前未检查剪口以外的部分。',
+                        )}
+                  </small>
+                </>
+              ) : (
+                <p>
+                  {t(
+                    'Cannot pair these marks. Start at corresponding end sections, or measure each interval separately.',
+                    '剪口无法配对。请重选两边对应的起始段，或逐段复量。',
+                  )}
+                </p>
+              )}
+            </div>
           )}
           <div aria-live="polite">
             {['A', 'B'].map((letter, i) => (
@@ -643,6 +805,8 @@ export function Pdf({
                 }
                 edit({
                   unit: 'mm',
+                  ...(hasMarks ? { scope: { extent, available } } : {}),
+                  ...(hasDart ? { folded } : {}),
                   ...(estimate ? { scan: true } : {}),
                   name: (
                     (file.name.length > 25 ? file.name.slice(0, 24) + '…' : file.name) +
@@ -654,7 +818,7 @@ export function Pdf({
                       )
                       .join(' / ')
                   ).slice(0, 60),
-                  rows: [{ a: value(picked[0]).toFixed(2), b: value(picked[1]).toFixed(2), ease: '0' }],
+                  rows: walkRows(paths, extent, factor, folded),
                 })
               }}
             >
@@ -662,6 +826,132 @@ export function Pdf({
               <Icon i={ArrowRight02Icon} />
             </button>
           </div>
+          {graded.length > 1 && checked.length > 1 && (
+            <details className="pdfGrades">
+              <summary>
+                {t('Compare sizes', '跨尺码复核')} · {checked.length}/{graded.length}
+                {review.length > 0 && (
+                  <span className="warning">
+                    {' '}
+                    · {review.length} {t('to review', '待复核')}
+                  </span>
+                )}
+              </summary>
+              {repeated ? (
+                <p className="tileInfo">
+                  {t(
+                    'All matched sizes show the same total difference. Verify the edge pairing and intended ease before changing individual sizes.',
+                    '已匹配尺码的总长差都相同。先核对是否选对了缝边、说明里是否要求预留长度，再决定是否逐码修改。',
+                  )}
+                </p>
+              ) : (
+                review.length === 1 && (
+                  <p className="tileInfo">
+                    {t(
+                      'Recheck ' +
+                        review[0].name +
+                        ' first. Compare its endpoints and marks with the adjoining size.',
+                      '优先复核 ' + review[0].name + ' 码。请对照相邻尺码的端点和剪口位置。',
+                    )}
+                  </p>
+                )
+              )}
+              <p>
+                {t(
+                  'Estimates with zero ease. A and B are totals. Δ is the largest signed difference across totals, sections and marks. Select a size to verify its lines. A dash means no match.',
+                  '预留差按 0 初筛。A、B 是总长，Δ 是总长、分段和剪口中偏差最大的一项。点尺码核对推测的配对，横线表示未能匹配。',
+                )}
+              </p>
+              <table>
+                <thead>
+                  <tr>
+                    <th>{t('Size', '尺码')}</th>
+                    <th>A</th>
+                    <th>B</th>
+                    <th>Δ mm</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {graded.map(({ id, name, match }) => (
+                    <tr key={id}>
+                      {match ? (
+                        <>
+                          <td>
+                            <button
+                              className="link"
+                              disabled={!ready || !!progress}
+                              aria-pressed={layer === id}
+                              onClick={() => {
+                                if (layer !== id) {
+                                  painted(false)
+                                  filter(id)
+                                }
+                                highlight(undefined)
+                                choose(match.pair.map(capture), extent, folded)
+                                preview.current
+                                  ?.closest('.pdfViewport')
+                                  ?.scrollIntoView({ block: 'nearest' })
+                              }}
+                            >
+                              {name}
+                            </button>
+                          </td>
+                          <td>{match.total.a.toFixed(2)}</td>
+                          <td>{match.total.b.toFixed(2)}</td>
+                          <td className={match.status}>{match.delta.toFixed(2)}</td>
+                        </>
+                      ) : (
+                        <>
+                          <td>{name}</td>
+                          <td colSpan={3}>—</td>
+                        </>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <button
+                className="link"
+                onClick={() =>
+                  download(
+                    'seamlint-sizes.json',
+                    'application/json',
+                    JSON.stringify(
+                      {
+                        kind: 'seamlint-size-review',
+                        file: file.name,
+                        page: index || 'joined',
+                        factor,
+                        limits,
+                        unit: 'mm',
+                        extent,
+                        available,
+                        assumedEase: 0,
+                        folded,
+                        sizes: graded.map(({ name, match }) => ({
+                          name,
+                          ...(match
+                            ? {
+                                lines: match.pair.map((l) => l.id + 1),
+                                sections: match.parts,
+                                offsets: match.offsets,
+                                total: match.total,
+                                peak: match.delta,
+                                status: match.status,
+                              }
+                            : { status: 'unmatched' }),
+                        })),
+                      },
+                      null,
+                      2,
+                    ),
+                  )
+                }
+              >
+                {t('Save size comparison (.json)', '保存尺码对比 (.json)')}
+              </button>
+            </details>
+          )}
           {draft.current?.key === pairKey && (
             <p>
               {t(
