@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540mm" height="340mm" viewBox="0 0 540 340" fill="none">
+  <metadata id="seamlint">
+    {
+      "width":540,"height":340,"sizes":["M"],
+      "pieces":[
+        {"id":"front","name":"前裙片","note":"Cut 1","label":{"x":143,"y":180}},
+        {"id":"back","name":"后裙片","note":"Cut 1","label":{"x":395,"y":180}}
+      ],
+      "seams":[{
+        "name":"侧缝","a":{"piece":"front","start":1,"count":1},
+        "b":{"piece":"back","start":3,"count":1,"reverse":true},
+        "ease":[0,0],"marks":[{"a":[126],"b":[120]}]
+      }]
+    }
+  </metadata>
+  <path data-piece="front" data-index="0" stroke="#4089ea" d="M45 20 Q156 40 250 20 L250 320 Q128 330 10 320 L45 20 Z"/>
+  <path data-piece="back" data-index="0" stroke="#4089ea" d="M290 20 Q390 27 480 20 L530 320 Q411 330 290 320 L290 20 Z"/>
+</svg>

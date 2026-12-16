@@ -13,7 +13,6 @@ import {
   EyeOffIcon,
   FlaskConicalIcon,
   HelpCircleIcon,
-  CheckmarkCircle02Icon,
   File01Icon,
   Layers01Icon,
   ScanIcon,
@@ -26,7 +25,8 @@ import { local, Icon, Button, download, repo, type Translate, keyOf } from './sh
 import { Dialog, Settings, Guide, Lab, FileActions, type Modal } from './Dialogs'
 import { Board } from './Board'
 import { Inspection } from './Inspection'
-import { Manual, blank } from './Manual'
+import { Manual } from './Manual'
+import { emptySheet, readSaved } from './measurements'
 import { Start } from './Start'
 import './style.css'
 import './start.css'
@@ -88,7 +88,7 @@ function App() {
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
   }, [])
-  const [rows, update] = useState([blank()])
+  const [sheet, update] = useState(emptySheet)
   const [opened, setOpened] = useState(false)
   const [zh, setZh] = useState(() => (preference('lang') ?? navigator.language).startsWith('zh'))
   const [dark, setDark] = useState(() => preference('theme') === 'dark')
@@ -106,7 +106,7 @@ function App() {
   const [drawer, setDrawer] = useState<'pieces' | 'results'>()
   const [passed, tab] = useState(false)
   const [dialog, show] = useState<Modal>()
-  const [failure, fail] = useState<'' | 'size' | 'format' | 'extension'>('')
+  const [failure, fail] = useState<'' | 'size' | 'format' | 'extension' | 'report'>('')
   const [toast, notify] = useState('')
   const [revision, reset] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -203,16 +203,28 @@ function App() {
     setBusy(true)
     try {
       if (file.size > maxBytes) throw Error()
-      const pattern = parsePattern(await file.text())
+      const text = await file.text()
+      const saved = readSaved(text)
+      if (saved === 'report') {
+        fail('report')
+        show('import')
+        return
+      }
+      if (saved) {
+        update(saved)
+        show('manual')
+        return
+      }
+      const pattern = parsePattern(text)
       const count = load(pattern, file.name)
       notify(
         t(
-          'Checked · ' + count + (count === 1 ? ' issue' : ' issues'),
-          '检查完成 · ' + count + ' 个问题',
+          count ? count + ' to review · Open Results' : 'Checks complete · All passed',
+          count ? '有 ' + count + ' 项待复核，请查看结果' : '检查完成，已查项目均通过',
         ),
       )
     } catch {
-      fail(file.size > maxBytes ? 'size' : /\.(svg|json)$/i.test(file.name) ? 'format' : 'extension')
+      fail(!/\.(svg|json)$/i.test(file.name) ? 'extension' : file.size > maxBytes ? 'size' : 'format')
       show('import')
     } finally {
       setBusy(false)
@@ -480,7 +492,10 @@ function App() {
               label={t('Results', '结果')}
               onClick={() => setDrawer(drawer === 'results' ? undefined : 'results')}
             >
-              {t('Results', '结果')} ({issues.length})
+              {t('Results', '结果')} ·{' '}
+              {issues.length
+                ? t(issues.length + ' to review', issues.length + ' 项待复核')
+                : t(results.length + ' passed', results.length + ' 项通过')}
             </Button>
           </nav>
           <footer>
@@ -495,7 +510,7 @@ function App() {
             <i />
             mm
             <i />
-            v1.4.0
+            v1.5.0
           </footer>
         </>
       )}
@@ -505,14 +520,14 @@ function App() {
           {t('Drop an SVG or JSON pattern to check it', '松开鼠标，检查 SVG 或 JSON 纸样')}
         </div>
       )}
-      {toast && (
+      {toast && !drawer && (
         <div role="status">
-          <Icon i={CheckmarkCircle02Icon} />
+          <Icon i={ScanIcon} />
           {toast}
         </div>
       )}
       {dialog && (
-        <Dialog {...{ t, close }} title={modalTitles[dialog]}>
+        <Dialog key={dialog} {...{ t, close }} title={modalTitles[dialog]}>
           {dialog === 'file' && (
             <FileActions
               t={t}
@@ -548,27 +563,35 @@ function App() {
             />
           )}
           {dialog === 'help' && <Guide t={t} practice={() => navigate('learn')} />}
-          {dialog === 'manual' && <Manual {...{ t, rows, update, limits }} />}
+          {dialog === 'manual' && <Manual {...{ t, sheet, update, limits }} />}
           {dialog === 'import' && (
             <>
               {failure && (
                 <p role="alert" className="error">
-                  {failure === 'size'
+                  {failure === 'report'
                     ? t(
-                        'This file exceeds 2 MB. Export a single size and try again.',
-                        '文件超过 2 MB，请单独导出一个尺码再试。',
+                        'This JSON is a workspace report. Import the original pattern or the SVG saved from the file menu to check it again.',
+                        '这是工作台导出的检查报告。要重新检查，请导入原纸样，或在工作台文件菜单里保存的 SVG。',
                       )
-                    : failure === 'extension'
+                    : failure === 'size'
                       ? t(
-                          'Choose a supported SVG or JSON file. PDF, DXF and photos cannot be checked.',
-                          '请选择支持的 SVG 或 JSON。暂时无法检查 PDF、DXF 或照片。',
+                          'This file exceeds 2 MB. Export a single size and try again.',
+                          '文件超过 2 MB，请单独导出一个尺码再试。',
                         )
-                      : t(
-                          'The stitch pairs or outlines could not be read. Ordinary drawings need seam annotations. Try the sample below.',
-                          '未能读取拼缝关系或裁片轮廓。普通矢量图需要先标注拼缝，可下载下方示例对照。',
-                        )}
+                      : failure === 'extension'
+                        ? t(
+                            'PDF, DXF and photos cannot be read directly. Measure the two stitching lines and enter the lengths below.',
+                            '暂时无法直接读取 PDF、DXF 或照片。可以先量出两条缝合线的长度，再手动检查。',
+                          )
+                        : t(
+                            'Could not read the measurements or identify which edges sew together. Enter lengths by hand or try a supported file.',
+                            '没有读到有效的测量记录，或无法识别哪些边要缝在一起。可以手动输入长度，或换一个支持的文件。',
+                          )}
                 </p>
               )}
+              <button className={failure ? 'primary' : 'link'} onClick={() => show('manual')}>
+                {t('Enter lengths instead', '手动输入缝长')}
+              </button>
               <div className="guide">
                 <p>
                   {t(
@@ -586,17 +609,19 @@ function App() {
                 <p>
                   <strong>JSON</strong>
                   {t(
-                    'Use a pattern with stitch pairs from GarmentCode, Garment Pattern Generator or FoldCraft v1/v2.',
-                    '支持 GarmentCode、Garment Pattern Generator 或 FoldCraft v1/v2 中带拼缝信息的纸样。',
+                    'Open a saved measurement sheet or a pattern with stitch pairs from GarmentCode, Garment Pattern Generator or FoldCraft v1/v2.',
+                    '可重新打开保存的测量记录，也支持 GarmentCode、Garment Pattern Generator 或 FoldCraft v1/v2 中带拼缝信息的纸样。',
                   )}
                 </p>
               </div>
-              <button className="primary" disabled={busy} onClick={() => input.current?.click()}>
+              <button
+                className={failure ? 'outline' : 'primary'}
+                disabled={busy}
+                onClick={() => input.current?.click()}
+              >
                 {t('Choose SVG or JSON', '选择 SVG 或 JSON')}
               </button>
-              <button className="link" onClick={() => show('manual')}>
-                {t('Enter lengths instead', '手动输入缝长')}
-              </button>
+
               <div className="buttons">
                 <button
                   className="link"

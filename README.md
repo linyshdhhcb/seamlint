@@ -11,9 +11,13 @@
 1. Start with **Try the guided example**. See why two edges of equal length can have misaligned marks. Move the front notch to 124 mm and check both intervals. The exercise only changes a practice copy.
 2. Open **Boxy tee** on the home page. The first result explains the 8.4 mm mismatch. Choose **Isolate pieces and sizes** to hide unrelated layers. Use the SeamLint logo to return home. You can resume the current workspace in the same tab until you replace the file or reload.
 3. Open the file menu and load the clean reference. In **Test lab**, inject a random fault or run a reproducible benchmark. In **Check settings**, change the warning and error thresholds and rerun.
-4. Import the [two-panel example](examples/two-panels.svg). Change `108` to `100` in a copy, then import again. All five checks should pass. Download the current SVG from the file menu or export a JSON report from the results panel.
+4. Import the [two-panel example](examples/two-panels.svg). Change `108` to `100` in a copy, then import again. All five checks should pass. Download the current SVG from the file menu or export a text summary or JSON report from the results panel. For a recheck, open the original pattern or saved SVG. Workspace reports omit the geometry.
 
-**Working from paper or a PDF?** Choose **Enter lengths by hand** on the start page. Measure along the stitching lines from the same end, using millimetres. Enter one row per section between matching marks. Keep ease at zero for equal lengths or enter the intended A minus B. Review the section differences and the total, then save a JSON copy. Entries stay in memory until you clear them or reload.
+### Check your own pattern
+
+1. For paper or PDF, choose **Enter lengths by hand**. Print PDFs at actual size and verify the test square. Choose cm or mm. Measure along the stitching lines from matching ends. Start a new row at each notch, measuring only the next section. Leave ease at zero for equal edges.
+2. Try two sections in cm. Enter A 12.6 and B 12, then A 17.4 and B 18. Both edges total 30 cm, yet the notches are 6 mm apart. Remeasure and check the design before adjusting. The [skirt fixture](tests/fixtures/skirt.svg) uses the same measurements.
+3. Save a TXT summary to read or a manual JSON sheet to edit later. Import that sheet on the start page to recalculate with current limits. Reloading clears unsaved entries.
 
 Already have a pattern? Drop a supported SVG or JSON file onto the page. Check results appear automatically. Bookmark the [workspace](https://linyshdhhcb.github.io/seamlint/#workspace) to skip the start page.
 

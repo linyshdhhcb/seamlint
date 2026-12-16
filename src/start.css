@@ -523,11 +523,103 @@ header .wordmark:hover {
   background: var(--wash);
 }
 dialog:has(.manual) {
-  max-width: min(495px, 96vw);
+  width: 550px;
+  max-width: 96vw;
+}
+dialog:has(.manual) .heading {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 1;
+  padding-block: 6px;
+  margin-block: -6px;
+}
+.manual details {
+  margin: -4px 0 12px;
+}
+.manual summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding: 4px 0;
+}
+.sectionGuide {
+  padding: 12px 18px;
+  border-radius: 8px;
+  background: var(--wash);
+  color: var(--accent);
+}
+.sectionGuide div {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+.sectionGuide span:last-child {
+  text-align: right;
+}
+.sectionGuide div + div {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 10px;
+}
+.sectionGuide b {
+  position: relative;
+  padding-top: 9px;
+  text-align: center;
+  border-top: 2px solid;
+}
+.sectionGuide b:before,
+.sectionGuide b:last-child:after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -7px;
+  height: 12px;
+  border-left: 2px solid;
+}
+.sectionGuide b:last-child:after {
+  left: 100%;
+}
+.measureSetup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 12px 0 16px;
+}
+.measureSetup > input {
+  flex: 1 1 160px;
+}
+.measureSetup div {
+  display: flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--soft);
+}
+.measureSetup button {
+  min-height: 32px;
+  color: var(--muted);
+}
+.measureSetup button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 1px 3px var(--ticks);
+}
+.manual > small {
+  display: block;
+  margin-top: 10px;
+  line-height: 1.5;
+}
+.manual .saves {
+  gap: 8px;
+}
+.manual .saves button {
+  flex: 1;
+  padding: 0 8px;
+}
+.measureRow input[aria-invalid='true'] {
+  border-color: var(--error);
 }
 .measureRow {
   display: grid;
-  grid-template-columns: 18px repeat(3, minmax(0, 1fr)) minmax(46px, 0.9fr) 30px;
+  grid-template-columns: 18px repeat(3, minmax(0, 1fr)) minmax(76px, 0.9fr) 30px;
   align-items: center;
   gap: 7px;
   margin-bottom: 7px;
@@ -537,6 +629,7 @@ dialog:has(.manual) {
   color: var(--muted);
   font-size: 12px;
 }
+.measureSetup > input,
 .measureRow input {
   width: 100%;
   border-radius: 6px;
@@ -576,6 +669,14 @@ dialog:has(.manual) {
 .manualResult p {
   margin: 6px 0;
 }
+.jumpResult {
+  display: none;
+}
+@media (max-height: 850px), (max-width: 540px) {
+  .jumpResult {
+    display: inline-flex;
+  }
+}
 .manual .buttons {
   margin-top: 10px;
   flex-wrap: wrap;
@@ -586,10 +687,19 @@ dialog:has(.manual) {
   }
   .measureRow {
     gap: 4px;
-    grid-template-columns: 14px repeat(3, minmax(0, 1fr)) minmax(42px, 0.9fr) 26px;
+    grid-template-columns: 14px repeat(3, minmax(0, 1fr)) minmax(46px, 0.9fr) 26px;
   }
   .measureRow input {
     padding: 9px 3px;
+    font-size: 16px;
+  }
+  .measureRow span:not(:first-child) {
+    max-width: 48px;
+  }
+  .manual .saves button {
+    font-size: 12px;
+    gap: 5px;
+    padding: 0 5px;
   }
   .byHand {
     margin-top: 5px;

@@ -210,6 +210,84 @@ export function Inspection({
   const clean = results.filter((r) => r.status === 'pass')
   const rawFlagCount = results.length - clean.length
   const rows: Finding[] = passed ? clean : issues
+  function summary() {
+    const describe = (r: Finding) => {
+      const { a, b, expected, delta } = r
+      const size = (i: number) => local(p.sizes[i], t)
+      const sizes = r.rule === 'grade' ? size(r.size - 1) + ' → ' + size(r.size) : size(r.size)
+      const section =
+        r.rule === 'balance' ? t(' · Section ', ' · 第 ') + (r.interval + 1) + t('', ' 段') : ''
+      const length = (n: number) => Number(n.toFixed(3)) + ' mm'
+      const diff = length(Math.abs(delta))
+      const comparison =
+        r.rule === 'grade'
+          ? t('Change ', '变化 ') + length(a - b)
+          : 'A ' + length(a) + ' · B ' + length(b)
+      const verdict = severity(r) === 'pass' ? t('Passed', '通过') : t('Review', '复核')
+      return [
+        [verdict, local(p.seams[r.seam].name, t), sizes, title(r, t) + section].join(' · '),
+        r.rule === 'grade'
+          ? ''
+          : pair(p, r)
+              .map(
+                (id, i) =>
+                  (i ? 'B · ' : 'A · ') +
+                  local(p.pieces.find((piece) => piece.id === id)?.name ?? id, t),
+              )
+              .join('   '),
+        comparison +
+          ' · ' +
+          t('Planned difference ', '预期差 ') +
+          length(expected) +
+          ' · ' +
+          t('Deviation ', '偏差 ') +
+          length(delta),
+        r.needsEaseReview
+          ? t(
+              'Confirm the intended extra length in the instructions.',
+              '请根据缝制说明确认有意多留的长度。',
+            )
+          : r.status === 'pass'
+            ? ''
+            : r.rule === 'grade'
+              ? t('Check the size chart.', '请核对尺码表。')
+              : t(
+                  'Measure this pair again. The difference is ' +
+                    diff +
+                    ' ' +
+                    (delta > 0 ? 'above' : 'below') +
+                    ' plan.',
+                  '请复量这两条边。A 相对 B 比计划' + (delta > 0 ? '长 ' : '短 ') + diff + '。',
+                ),
+        r.combined ? t('Overall deviation ', '总长偏差 ') + length(r.combined.delta) : '',
+      ]
+        .filter(Boolean)
+        .join('\r\n')
+    }
+    const lines = [
+      'SeamLint · ' + name,
+      t(
+        results.length + ' checks · ' + issues.length + ' to review · ' + clean.length + ' passed',
+        results.length + ' 项检查 · ' + issues.length + ' 个问题待复核 · ' + clean.length + ' 项通过',
+      ),
+      t('Warning at ', '提醒 ') +
+        limits.warning +
+        ' mm · ' +
+        t('Error at ', '报错 ') +
+        limits.error +
+        ' mm',
+      t(
+        'Only the listed seams were checked. Confirm intentional extra length before editing. Fit still requires a test sew.',
+        '仅检查下列缝边。改纸样前请先确认设计是否要求额外长度。是否合身仍需试穿。',
+      ),
+      ...[...issues, ...clean].map(describe),
+    ]
+    download(
+      name.replace(/\.(svg|json)$/i, '') + '-report.txt',
+      'text/plain;charset=utf-8',
+      lines.join('\r\n\r\n'),
+    )
+  }
   function report() {
     const data = {
       version: 1,
@@ -247,6 +325,10 @@ export function Inspection({
         <h2>{t('Lint results', '检查结果')}</h2>
         <Button label={t('Check settings', '检查设置')} i={SlidersHorizontalIcon} onClick={settings} />
       </div>
+      <div className="resultFile" title={name}>
+        {t('File · ', '纸样 · ')}
+        {name}
+      </div>
       {p.source && (
         <p className="sourceNote">
           {p.source} ·{' '}
@@ -257,9 +339,12 @@ export function Inspection({
           {results.some((r) => r.needsEaseReview)
             ? t(
                 'Ease permitted. Confirm the target in settings.',
-                '纸样允许吃势，请在设置中确认目标值。',
+                '有些边可以多留长度，请在设置里确认多留多少。',
               )
-            : t('Confirm planned ease in settings.', '请在设置中核对预期吃势。')}
+            : t(
+                'If one edge needs extra length, enter the difference in settings.',
+                '若一边故意多留了长度，请在设置里填入差值。',
+              )}
         </p>
       )}
       <div className="stats">
@@ -369,13 +454,17 @@ export function Inspection({
         })}
       </div>
       <div className="export">
+        <button className="outline" onClick={summary}>
+          <Icon i={Download01Icon} />
+          {t('Summary (.txt)', '文字报告 (.txt)')}
+        </button>
         <Button
           label={t('Export report', '导出报告')}
           className="outline"
           i={Download01Icon}
           onClick={report}
         >
-          {t('Export report', '导出报告')}
+          {t('Export report', '导出报告')} (.json)
         </Button>
       </div>
     </>

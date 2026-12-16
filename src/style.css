@@ -546,10 +546,16 @@ article.open {
   pointer-events: none;
 }
 .export {
-  padding: 16px 19px;
+  padding: 14px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 .export button {
-  width: 100%;
+  flex: 1;
+  font-size: 12px;
+  padding: 0 6px;
+  gap: 4px;
 }
 .empty {
   text-align: center;
@@ -840,6 +846,20 @@ dialog .buttons {
   background: var(--paper);
   width: 100%;
   color: inherit;
+}
+.resultFile {
+  display: none;
+}
+@media (max-width: 490px) {
+  .resultFile {
+    display: block;
+    flex: none;
+    font-weight: 600;
+    margin: 0 20px 8px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
 }
 .sourceNote {
   font-size: 12px;

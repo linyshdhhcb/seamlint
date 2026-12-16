@@ -329,7 +329,7 @@ export function Start({ t, learn, begin, home, upload, guide, manual, open, resu
               </>
             )}
           </div>
-          {!learn ? (
+          {!learn || step === 3 ? (
             <>
               <div className="privacy">
                 <Icon i={LockKeyIcon} size={16} />
@@ -340,7 +340,7 @@ export function Start({ t, learn, begin, home, upload, guide, manual, open, resu
               </div>
               <button className="byHand" onClick={manual}>
                 <Icon i={RulerIcon} size={17} />
-                {t('Paper pattern or PDF? Enter lengths by hand', '只有纸质纸样或 PDF？手动输入缝长')}
+                {t('Paper pattern or PDF? Enter lengths by hand', '纸质纸样或 PDF？手动输入缝长')}
                 <Icon i={ArrowRight02Icon} size={16} />
               </button>
             </>
