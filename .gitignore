@@ -1,0 +1,12 @@
+node_modules/
+dist/
+lib/
+work/
+playwright-report/
+test-results/
+coverage/
+.idea/
+.vscode/
+.env*
+.DS_Store
+*.local

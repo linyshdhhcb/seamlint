@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src/core",
+    "outDir": "lib",
+    "declaration": true,
+    "types": [],
+    "lib": ["ES2022"]
+  },
+  "include": ["src/core/index.ts"]
+}

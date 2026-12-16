@@ -1,0 +1,6 @@
+package-lock.json
+lib
+dist
+work
+test-results
+playwright-report
