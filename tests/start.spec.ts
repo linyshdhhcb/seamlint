@@ -1,5 +1,32 @@
 import { test, expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+
+test('manual lengths, cancellation, planned ease and saved evidence', async ({ page }) => {
+  await page.goto('/')
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.locator('.byHand').click()
+  const save = page.getByRole('button', { name: 'Save results' })
+  await expect(save).toBeDisabled()
+  await page.getByText('Try T-shirt values').click()
+  await expect(page.locator('.manualResult')).toContainText('despite matching totals')
+  await expect(page.locator('.manualResult')).toContainText('A 260 mm · B 260 mm')
+  await page.getByLabel('Ease 1').fill('8.4')
+  await page.getByLabel('Ease 2').fill('-8.4')
+  await expect(page.locator('.manualResult')).toContainText('Within tolerance')
+  const download = page.waitForEvent('download')
+  await save.click()
+  const data = JSON.parse(readFileSync(await (await download).path(), 'utf8'))
+  expect(data.sections.map((s: { delta: number }) => s.delta)).toEqual([0, 0])
+  await page.getByText('Add section').click()
+  await expect(save).toBeDisabled()
+  await page.getByLabel('Remove section 3').click()
+  await page.keyboard.press('Escape')
+  await page.locator('.byHand').click()
+  await expect(page.getByLabel('Edge A 1')).toHaveValue('132.4')
+  await page.getByLabel('Edge A 1').fill('-3')
+  await expect(save).toBeDisabled()
+  expect(await page.locator('dialog').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+})
 const click = (p: Page, name: string) => p.getByRole('button', { name, exact: true }).click()
 
 test('drop a supported file without entering the tutorial', async ({ page }) => {

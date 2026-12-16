@@ -512,3 +512,87 @@ header .wordmark:hover {
   color: var(--accent);
   background: color-mix(in srgb, var(--surface) 94%, transparent);
 }
+.byHand {
+  font-size: 14px;
+  margin: 14px 0 0 -8px;
+  color: var(--accent);
+  text-align: left;
+}
+.byHand:hover {
+  color: var(--accent);
+  background: var(--wash);
+}
+dialog:has(.manual) {
+  max-width: min(495px, 96vw);
+}
+.measureRow {
+  display: grid;
+  grid-template-columns: 18px repeat(3, minmax(0, 1fr)) minmax(46px, 0.9fr) 30px;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.measureRow span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.measureRow input {
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid var(--ticks);
+  padding: 9px 6px;
+  background: var(--paper);
+  appearance: textfield;
+  min-width: 0;
+}
+.measureRow input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.measureRow b {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.measureRow button {
+  min-width: 0;
+  color: var(--muted);
+}
+.manualResult {
+  padding: 14px;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  line-height: 1.65;
+  border-radius: 10px;
+}
+.manualResult div,
+.manualResult strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.manualResult div {
+  justify-content: space-between;
+}
+.manualResult p {
+  margin: 6px 0;
+}
+.manual .buttons {
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+@media (max-width: 540px) {
+  dialog section:has(.manual) {
+    padding: 16px 12px;
+  }
+  .measureRow {
+    gap: 4px;
+    grid-template-columns: 14px repeat(3, minmax(0, 1fr)) minmax(42px, 0.9fr) 26px;
+  }
+  .measureRow input {
+    padding: 9px 3px;
+  }
+  .byHand {
+    margin-top: 5px;
+    font-size: 13px;
+  }
+}

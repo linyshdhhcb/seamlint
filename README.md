@@ -13,6 +13,8 @@
 3. Open the file menu and load the clean reference. In **Test lab**, inject a random fault or run a reproducible benchmark. In **Check settings**, change the warning and error thresholds and rerun.
 4. Import the [two-panel example](examples/two-panels.svg). Change `108` to `100` in a copy, then import again. All five checks should pass. Download the current SVG from the file menu or export a JSON report from the results panel.
 
+**Working from paper or a PDF?** Choose **Enter lengths by hand** on the start page. Measure along the stitching lines from the same end, using millimetres. Enter one row per section between matching marks. Keep ease at zero for equal lengths or enter the intended A minus B. Review the section differences and the total, then save a JSON copy. Entries stay in memory until you clear them or reload.
+
 Already have a pattern? Drop a supported SVG or JSON file onto the page. Check results appear automatically. Bookmark the [workspace](https://linyshdhhcb.github.io/seamlint/#workspace) to skip the start page.
 
 ![Pattern inspection with measurements and next steps](docs/workspace.png)

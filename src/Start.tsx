@@ -183,9 +183,10 @@ type Props = {
   home: () => void
   upload: () => void
   guide: () => void
+  manual: () => void
   open: (p: Pattern, name: string) => void
 }
-export function Start({ t, learn, begin, home, upload, guide, open, resume }: Props) {
+export function Start({ t, learn, begin, home, upload, guide, manual, open, resume }: Props) {
   const [front, setFront] = useState(132.4)
   const [step, setStep] = useState(1)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -329,13 +330,20 @@ export function Start({ t, learn, begin, home, upload, guide, open, resume }: Pr
             )}
           </div>
           {!learn ? (
-            <div className="privacy">
-              <Icon i={LockKeyIcon} size={16} />
-              {t('Files stay on this device.', '文件只在本机处理。')}{' '}
-              <button className="link" onClick={guide}>
-                {t('Supported SVG & JSON', '支持哪些 SVG 和 JSON？')}
+            <>
+              <div className="privacy">
+                <Icon i={LockKeyIcon} size={16} />
+                {t('Files stay on this device.', '文件只在本机处理。')}{' '}
+                <button className="link" onClick={guide}>
+                  {t('Supported SVG & JSON', '支持哪些 SVG 和 JSON？')}
+                </button>
+              </div>
+              <button className="byHand" onClick={manual}>
+                <Icon i={RulerIcon} size={17} />
+                {t('Paper pattern or PDF? Enter lengths by hand', '只有纸质纸样或 PDF？手动输入缝长')}
+                <Icon i={ArrowRight02Icon} size={16} />
               </button>
-            </div>
+            </>
           ) : (
             <small>{t('Only the practice copy changes.', '练习只修改示例，不会改动你的文件。')}</small>
           )}

@@ -26,6 +26,7 @@ import { local, Icon, Button, download, repo, type Translate, keyOf } from './sh
 import { Dialog, Settings, Guide, Lab, FileActions, type Modal } from './Dialogs'
 import { Board } from './Board'
 import { Inspection } from './Inspection'
+import { Manual, blank } from './Manual'
 import { Start } from './Start'
 import './style.css'
 import './start.css'
@@ -87,6 +88,7 @@ function App() {
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
   }, [])
+  const [rows, update] = useState([blank()])
   const [opened, setOpened] = useState(false)
   const [zh, setZh] = useState(() => (preference('lang') ?? navigator.language).startsWith('zh'))
   const [dark, setDark] = useState(() => preference('theme') === 'dark')
@@ -225,6 +227,7 @@ function App() {
     close()
   }
   const modalTitles = {
+    manual: t('Compare seam lengths', '手动比较缝长'),
     lab: t('Test lab', '测试实验室'),
     help: t('Quick guide', '快速指南'),
     settings: t('Check settings', '检查设置'),
@@ -349,6 +352,7 @@ function App() {
           open={load}
           upload={() => input.current?.click()}
           guide={importDialog}
+          manual={() => show('manual')}
         />
       ) : (
         <>
@@ -544,6 +548,7 @@ function App() {
             />
           )}
           {dialog === 'help' && <Guide t={t} practice={() => navigate('learn')} />}
+          {dialog === 'manual' && <Manual {...{ t, rows, update, limits }} />}
           {dialog === 'import' && (
             <>
               {failure && (
@@ -589,8 +594,8 @@ function App() {
               <button className="primary" disabled={busy} onClick={() => input.current?.click()}>
                 {t('Choose SVG or JSON', '选择 SVG 或 JSON')}
               </button>
-              <button className="link" onClick={() => navigate('learn')}>
-                {t('Try without a file', '没有文件？用示例练习')}
+              <button className="link" onClick={() => show('manual')}>
+                {t('Enter lengths instead', '手动输入缝长')}
               </button>
               <div className="buttons">
                 <button

@@ -161,27 +161,34 @@ export function intervals(total: number, marks: number[] = []) {
   return spans
 }
 
-/** Each pair gets a length check, a worst-interval check if marked, and optional grading. */
-export function inspect(pattern: Pattern, limits: Limits = defaults): Reading[] {
+function validateLimits(limits: Limits) {
   if (!(limits.warning > 0 && limits.warning < limits.error && Number.isFinite(limits.error)))
     throw Error('Invalid tolerances')
+}
+/** Shared by entered lengths and geometric checks. */
+export function compareLengths(
+  x: number,
+  y: number,
+  expected: number,
+  limits: Limits = defaults,
+): Residual {
+  validateLimits(limits)
+  const raw = Math.round((x - y - expected) * 1e6) / 1e6
+  const delta = raw === 0 ? 0 : raw
+  if (!Number.isFinite(delta)) throw Error('Invalid measurement')
+  const status =
+    Math.abs(delta) >= limits.error ? 'error' : Math.abs(delta) >= limits.warning ? 'warning' : 'pass'
+  return { delta, status }
+}
+/** Each pair gets a length check, a worst-interval check if marked, and optional grading. */
+export function inspect(pattern: Pattern, limits: Limits = defaults): Reading[] {
+  validateLimits(limits)
   const readings: Reading[] = []
+  const residual = (x: number, y: number, expected: number) => compareLengths(x, y, expected, limits)
   const geometry = new Map(pattern.pieces.map((p) => [p.id, pattern.paths[p.id].map(measure)]))
   pattern.seams.forEach(({ a, b, ease, marks, grade, allowEase, easeConfirmed }, seam) => {
     let previous = 0
     pattern.sizes.forEach((_, size) => {
-      function residual(x: number, y: number, expected: number): Residual {
-        const raw = Math.round((x - y - expected) * 1e6) / 1e6
-        const delta = raw === 0 ? 0 : raw
-        if (!Number.isFinite(delta)) throw Error('Invalid measurement')
-        const status =
-          Math.abs(delta) >= limits.error
-            ? 'error'
-            : Math.abs(delta) >= limits.warning
-              ? 'warning'
-              : 'pass'
-        return { delta, status }
-      }
       function record(rule: Rule, x: number, y: number, expected: number, interval = -1) {
         const row: Reading = {
           rule,
