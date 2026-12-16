@@ -235,3 +235,16 @@ dialog:has(.pdf) {
     margin: 7px 0;
   }
 }
+.pdfPage .originalOnly {
+  visibility: hidden;
+}
+.scanConfirm {
+  margin-top: 12px;
+}
+.scanConfirm small {
+  display: block;
+  margin-top: 4px;
+}
+.tileInfo input[type='checkbox'] {
+  flex-shrink: 0;
+}

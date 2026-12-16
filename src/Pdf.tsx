@@ -5,6 +5,7 @@ import { MinusSignIcon, PlusSignIcon, ArrowRight02Icon, RefreshIcon } from '@hug
 import { Button, Icon, type Translate } from './shared'
 import { extractLines, suggestSides, type Line } from './pdfLines'
 import { maxTilePages, scanTiles } from './pdfScan'
+import { grayscale, trace } from './raster'
 import type { Assembly } from './pdfTiles'
 import { Manual } from './Manual'
 import { type Limits } from './core'
@@ -17,10 +18,11 @@ type Page = {
   width: number
   height: number
   lines: Line[]
+  image?: boolean
   clipped: number
   layers: Map<string, string>
 }
-type Pick = { line: Line; page: number; layer: string }
+type Pick = { scan: boolean; line: Line; page: number; layer: string }
 const mm = (length: number) => length.toFixed(2) + ' mm'
 const commonLayer = (name: string) => /\ball sizes\b|全部尺码|所有尺码/i.test(name)
 
@@ -42,6 +44,10 @@ export function Pdf({
   const [progress, report] = useState(0)
   const [noMatch, reject] = useState(false)
   const [grid, showGrid] = useState(true)
+  const [detected, detect] = useState<ReturnType<typeof trace>>()
+  const [useScan, toggleScan] = useState(true)
+  const [confirmed, confirmScale] = useState(false)
+  const [overlay, showOverlay] = useState(true)
   const scanner = useRef<AbortController | null>(null)
   const merged = index === 0 ? assembly : undefined
   useEffect(() => () => scanner.current?.abort(), [])
@@ -67,7 +73,7 @@ export function Pdf({
         data,
         useWorkerFetch: false,
         enableXfa: false,
-        maxImageSize: 16000000,
+        maxImageSize: 24000000,
         verbosity: 0,
       })
       const doc = await loading.promise
@@ -93,17 +99,21 @@ export function Pdf({
       const { width, height } = viewport
       if (!(width > 0 && height > 0 && Math.max(width, height) < 30000)) throw Error('Page bounds')
       const config = await doc.getOptionalContentConfig()
-      const data = extractLines(
-        pdf,
-        await pg.getOperatorList({ annotationMode: pdf.AnnotationMode.DISABLE }),
-        viewport,
-      )
+      const ops = await pg.getOperatorList({ annotationMode: pdf.AnnotationMode.DISABLE })
+      const data = extractLines(pdf, ops, viewport)
+      const image = ops.fnArray.some((op, i) => {
+        const args = ops.argsArray[i]
+        if (op === pdf.OPS.paintImageXObject) return args[1] * args[2] >= 100000
+        if (op === pdf.OPS.paintImageMaskXObject || op === pdf.OPS.paintInlineImageXObject)
+          return args[0].width * args[0].height >= 100000
+        return false
+      })
       if (cancelled) return
       const layers = new Map<string, string>()
       for (const l of data.lines)
         if (l.layer) layers.set(l.layer, config?.getGroup(l.layer)?.name || l.layer)
       filter((previous) => (layers.has(previous) ? previous : ''))
-      setPage({ ...data, index, width, height, layers })
+      setPage({ ...data, index, width, height, layers, image })
     }
     read().catch(() => {
       if (!cancelled) fail(true)
@@ -116,7 +126,7 @@ export function Pdf({
   useEffect(() => {
     if (!page || !document || sheet) return
     if (!index) {
-      preview.current?.replaceChildren()
+      preview.current?.replaceChildren(...(merged?.raster ? [merged.raster] : []))
       painted(true)
       return
     }
@@ -145,6 +155,10 @@ export function Pdf({
       await job.promise
       if (cancelled) return
       preview.current?.replaceChildren(canvas)
+      if (page!.image && !page!.layers.size) {
+        const result = trace(grayscale(canvas), page!.width, page!.height)
+        detect(result)
+      }
       painted(true)
     }
     render().catch(() => {
@@ -154,7 +168,7 @@ export function Pdf({
       cancelled = true
       stop?.()
     }
-  }, [document, page, index, layer, sheet])
+  }, [document, page, index, layer, sheet, merged])
 
   const fallback = (
     <button className="link" onClick={manual}>
@@ -185,6 +199,14 @@ export function Pdf({
         >
           {t('Reselect PDF lines', '返回 PDF 重新选线')}
         </button>
+        {picked.some((p) => p.scan) && (
+          <p className="tileInfo">
+            {t(
+              'Scan estimate only. Recheck small differences on paper before adjusting a pattern.',
+              '扫描估算值。微小差异可能来自线宽或扫描变形，修改纸样前请用原件复量。',
+            )}
+          </p>
+        )}
         <Manual fromPdf {...{ sheet, t, limits }} update={edit} />
       </>
     )
@@ -193,12 +215,18 @@ export function Pdf({
   const count = document.doc.numPages
   const stitched = t('Joined view', '拼接图')
   const changePage = (n: number) => {
+    if (n === index) return
     setPage(undefined)
+    detect(undefined)
+    toggleScan(true)
+    showOverlay(true)
+    confirmScale(false)
     painted(false)
     go(n)
     scale(1)
     highlight(undefined)
     if (!n || !index) choose([])
+    reject(false)
   }
   async function join() {
     if (!document) return
@@ -229,24 +257,38 @@ export function Pdf({
       if (!controller.signal.aborted) report(0)
     }
   }
-  const outlines = merged?.outlines.filter(
-    (o) => !layer || !o.layer || o.layer === layer || commonLayer(page.layers.get(o.layer) ?? ''),
-  )
+  const scan =
+    detected && useScan && (detected.lines.length > 0 || !page.lines.length) ? detected : undefined
+  const raster = !!(scan || merged?.raster)
+  const estimate = picked.some((p) => p.scan)
+  const outlines =
+    scan?.outlines ??
+    merged?.outlines.filter(
+      (o) => !layer || !o.layer || o.layer === layer || commonLayer(page.layers.get(o.layer) ?? ''),
+    )
   const omitted = merged
     ? Array.from({ length: count }, (_, i) => i + 1).filter(
         (n) => !merged.cells.some((c) => c.index === n),
       )
     : []
-  const lines = page.lines.filter(
+  const candidates = scan?.lines ?? page.lines
+  const lines = candidates.filter(
     (l) => !layer || !l.layer || l.layer === layer || commonLayer(page.layers.get(l.layer) ?? ''),
   )
   const suggestion = !picked.length && ready ? suggestSides(lines) : undefined
-  const visible = (p: Pick, l: Line) => p.page === index && p.line.id === l.id
-  const value = (p: Pick) => p.line.length * factor
-  const capture = (line: Line) => ({ line, page: index, layer: page.layers.get(line.layer) ?? '' })
+  const visible = (p: Pick, l: Line) => p.page === index && p.scan === raster && p.line.id === l.id
+  const value = (p: Pick) => Number((p.line.length * factor).toFixed(2))
+  const capture = (line: Line) => ({
+    scan: raster,
+    line,
+    page: index,
+    layer: page.layers.get(line.layer) ?? '',
+  })
   const select = (l: Line) => {
     if (!ready) return
+    showOverlay(true)
     if (picked.some((p) => visible(p, l))) return
+    confirmScale(false)
     choose([...picked.slice(0, 1), capture(l)])
     highlight(undefined)
   }
@@ -341,12 +383,16 @@ export function Pdf({
           >
             <div ref={preview} />
             {ready && (
-              <svg viewBox={'0 0 ' + page.width + ' ' + page.height} aria-hidden="true">
+              <svg
+                className={raster && !overlay ? 'originalOnly' : ''}
+                viewBox={'0 0 ' + page.width + ' ' + page.height}
+                aria-hidden="true"
+              >
                 {merged && grid && (
                   <g className="tileMap">
                     {merged.cells.map((c) => (
                       <g key={c.index} transform={'translate(' + c.x + ' ' + c.y + ')'}>
-                        <rect width={merged.pitch[0]} height={merged.pitch[1]} />
+                        <rect width={c.width ?? merged.pitch[0]} height={c.height ?? merged.pitch[1]} />
                         <text x="6" y="21" fontSize={Math.min(...merged.pitch) * 0.085}>
                           {c.index}
                         </text>
@@ -427,11 +473,53 @@ export function Pdf({
               </label>
             </div>
           )}
+          {detected && detected.lines.length > 0 && page.lines.length > 0 && (
+            <button
+              className="link"
+              onClick={() => {
+                toggleScan(!useScan)
+                choose([])
+                highlight(undefined)
+                showOverlay(true)
+                confirmScale(false)
+              }}
+            >
+              {useScan
+                ? t('Use vector lines', '改用矢量线')
+                : t('Trace scanned outlines', '识别扫描轮廓')}
+            </button>
+          )}
+          {raster && lines.length > 0 && (
+            <div className="tileInfo scanInfo">
+              <strong>
+                {merged
+                  ? t('Image join · estimates', '图片拼接 · 估算')
+                  : t(
+                      outlines!.length + ' scanned outlines · estimates',
+                      '扫描识别到 ' + outlines!.length + ' 条轮廓 · 估算',
+                    )}
+              </strong>
+              <p>
+                {t(
+                  'Check the blue lines against the image. They may follow cut edges, folds or labels.',
+                  '对照原图核对蓝线，排除裁剪边、折线和文字框。',
+                )}
+              </p>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={overlay}
+                  onChange={(e) => showOverlay(e.target.checked)}
+                />
+                {t('Show detected lines', '显示识别线')}
+              </label>
+            </div>
+          )}
           {noMatch && (
             <p className="tileInfo" role="alert">
               {t(
-                'Could not verify shared outlines. Try an untiled PDF, or select individual lines below.',
-                '未找到可验证的跨页闭合轮廓。可切换到整幅 PDF，或继续在单页上选线。',
+                'Could not verify alignment and a closed outline across pages. Try a full sheet or check individual pages.',
+                '无法确认拼页位置和跨页闭合轮廓。可切换到整幅 PDF，或逐页检查。',
               )}
             </p>
           )}
@@ -465,7 +553,7 @@ export function Pdf({
                 <option disabled value="">
                   {hover === undefined
                     ? t(lines.length + ' candidate lines', lines.length + ' 条候选线')
-                    : lineLabel(page.lines[hover])}
+                    : lineLabel(candidates[hover])}
                 </option>
                 {lines.map((l) => (
                   <option key={l.id} value={l.id}>
@@ -477,8 +565,8 @@ export function Pdf({
           ) : (
             <p>
               {t(
-                'This page may be a scan, instructions or clipped tiles. Try another page or the untiled vector file.',
-                '可能是扫描图、说明页或跨页的碎片。请换页，或使用未分页的矢量纸样。',
+                'No usable lines found. Try another page, a clean high-contrast scan or an untiled PDF.',
+                '没找到可量的完整线条。请换页，或试用背景干净、线条清晰的扫描件或整幅 PDF。',
               )}
             </p>
           )}
@@ -519,20 +607,39 @@ export function Pdf({
               </p>
             )}
           </div>
+          {estimate && picked.length === 2 && (
+            <div className="tileInfo scanConfirm">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  onChange={(e) => confirmScale(e.target.checked)}
+                />
+                {t('I checked the scale and endpoints', '已核对比例和端点')}
+              </label>
+              <small>
+                {t('Use PDF scale below to calibrate.', '需要校准时请展开下方「纸样比例」。')}
+              </small>
+            </div>
+          )}
           <div className="pdfActions">
             <Button
               label={t('Reset selection', '重选')}
               i={RefreshIcon}
               disabled={!picked.length}
-              onClick={() => choose([])}
+              onClick={() => {
+                confirmScale(false)
+                choose([])
+              }}
             />
             <button
               className="primary"
-              disabled={picked.length !== 2 || !!progress}
+              disabled={picked.length !== 2 || !!progress || (estimate && !confirmed)}
               onClick={() => {
                 edit({
                   unit: 'mm',
                   name: (
+                    (estimate ? t('[Scan estimate] ', '[扫描估算] ') : '') +
                     file.name +
                     ' · ' +
                     picked
@@ -570,6 +677,7 @@ export function Pdf({
             <button
               disabled={picked.length !== 1 || !(ratio >= 0.1 && ratio <= 10)}
               onClick={() => {
+                confirmScale(false)
                 calibrate(ratio)
                 choose([])
                 setReference('')
@@ -577,7 +685,16 @@ export function Pdf({
             >
               {t('Calibrate', '校准')}
             </button>
-            {factor !== 1 && <button onClick={() => calibrate(1)}>100%</button>}
+            {factor !== 1 && (
+              <button
+                onClick={() => {
+                  calibrate(1)
+                  confirmScale(false)
+                }}
+              >
+                100%
+              </button>
+            )}
           </details>
           <small>
             {t(
@@ -587,6 +704,7 @@ export function Pdf({
             {count > maxTilePages &&
               t(' Auto-join supports up to 100 pages.', '自动拼页最多支持 100 页。')}
             {merged &&
+              !raster &&
               t(
                 ' Only verified closed outlines are shown. See individual pages for instructions and markings.',
                 '拼接图仅显示通过覆盖检查的闭合轮廓，文字和其他标记请看单页。',

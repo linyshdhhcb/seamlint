@@ -13,6 +13,7 @@ export type Line = {
 }
 export type Segment = { points: Point[]; length: number }
 export type Contour = { segments: Segment[]; box: Box; layer: string }
+export type ImagePlacement = { id: string; w: number; h: number; box: Box; origin: Point; size: Point }
 type Matrix = ArrayLike<number>
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1])
 const mid = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
@@ -119,6 +120,7 @@ export function extractLines(
   list: { fnArray: number[]; argsArray: unknown[][] },
   viewport: { transform: number[]; width: number; height: number },
   capture?: (path: Contour) => void,
+  image?: (placement: ImagePlacement) => void,
 ) {
   const { OPS, Util } = pdf
   const { fnArray, argsArray } = list
@@ -226,7 +228,10 @@ export function extractLines(
         if (op === OPS.paintFormXObjectBegin) {
           if (args[0]) matrix = Util.transform(matrix, args[0])
           if (args[1]) {
-            if (capture && Math.abs(matrix[0] * matrix[1]) + Math.abs(matrix[2] * matrix[3]) > 1e-8)
+            if (
+              (capture || image) &&
+              Math.abs(matrix[0] * matrix[1]) + Math.abs(matrix[2] * matrix[3]) > 1e-8
+            )
               usable = false
             box = intersect(box, matrix, args[1])
           }
@@ -252,11 +257,28 @@ export function extractLines(
       case OPS.eoClip:
         clipping = true
         break
+      case OPS.paintImageXObject:
+      case OPS.paintImageMaskXObject: {
+        if (
+          !image ||
+          !usable ||
+          Math.abs(matrix[1]) + Math.abs(matrix[2]) > 0.001 ||
+          matrix[0] <= 0 ||
+          matrix[3] >= 0
+        )
+          break
+        const [id, w, h] =
+          op === OPS.paintImageXObject ? args : [args[0].data, args[0].width, args[0].height]
+        if (typeof id === 'string' && w * h >= 100000)
+          image({ id, w, h, box, origin: at(matrix, 0, 1), size: [matrix[0], -matrix[3]] })
+        break
+      }
       case OPS.constructPath: {
         const [paint, packed, bounds] = args
         if (usable && strokes.includes(paint) && packed?.[0])
           parse(packed[0], [OPS.closeStroke, OPS.closeFillStroke, OPS.closeEOFillStroke].includes(paint))
-        if (clipping && capture && (!bounds || !rectangular(matrix, packed?.[0]))) usable = false
+        if (clipping && (capture || image) && (!bounds || !rectangular(matrix, packed?.[0])))
+          usable = false
         if (clipping && bounds) box = intersect(box, matrix, bounds)
         clipping = false
         break

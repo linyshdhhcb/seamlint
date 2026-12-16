@@ -526,7 +526,7 @@ function App() {
             <i />
             mm
             <i />
-            v1.7.0
+            v1.8.0
           </footer>
         </>
       )}
@@ -626,8 +626,8 @@ function App() {
                 <p>
                   <strong>PDF</strong>
                   {t(
-                    'Pick two lines on a vector pattern for automatic measurement. Use manual entry for scans.',
-                    '矢量纸样可选两条线自动量长。扫描件请手动输入。',
+                    'Measure vector lines or trace scanned pieces. Try Auto-join for tiled PDFs.',
+                    '可选矢量线或识别扫描轮廓。分页纸样可尝试自动拼页。',
                   )}
                 </p>
                 <p>

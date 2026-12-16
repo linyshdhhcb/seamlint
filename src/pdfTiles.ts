@@ -18,7 +18,8 @@ export type Assembly = {
   lines: Line[]
   outlines: Outline[]
   incomplete: number
-  cells: { index: number; x: number; y: number }[]
+  cells: { index: number; x: number; y: number; width?: number; height?: number }[]
+  raster?: HTMLCanvasElement
   pitch: Point
 }
 const tolerance = 0.08 // millimetres, for rounding of transformed control points

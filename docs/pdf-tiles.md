@@ -14,7 +14,7 @@ The joined view is an inspection drawing. Keep the original PDF for printing. Cl
 - The browser scans stroked vector subpaths in physical millimetres. The importer targets print tiles that retain a shared underlying outline and clip it differently on each sheet. The start point, ordered control points and layer must agree under translation within 0.08 mm. Page borders and very small paths are filtered.
 - Repeated paths give horizontal and vertical translations. A step must span 65–100% of a page dimension, allowing numerical rounding. Consistent labels like `Page 1A` can locate separated groups. Without these labels, the translation graph must locate the connected tiles unambiguously. Contradictory steps or duplicate positions fail the layout.
 - Repeated outlines are counted once in assembled coordinates. Each segment must be covered by the union of the matching page clip rectangles. Curves crossing a join are subdivided to check coverage. A gap can disqualify the whole contour. Source Bézier lengths are measured once before the seam check.
-- Scans, flattened fragments with no shared vector paths, open lines, irregular masks, arbitrary rotations between sheets and mismatched scales may not produce a usable join. Use an untiled export or the original page view in that case. The tool does not infer a full sewing plan.
+- For [image-based PDFs and scans](pdf-scans.md), a separate step tries repeated image placements or distinctive overlapping pixels if vector assembly fails. Flattened fragments with no shared vector paths, open lines, irregular masks, arbitrary rotations between sheets and mismatched scales may not produce a usable join. Use an untiled export or the original page view in that case. The tool does not infer a full sewing plan.
 
 ## Paired evaluation
 
@@ -36,7 +36,7 @@ The Lallie check also exercises the paired-edge suggestion on every size. For M 
 
 - [Unfettered Patterns UP1060](https://unfetteredpatterns.blog/wp-content/uploads/2025/06/UP1060-A4-LETTER_compressed.pdf) joined 16/16 pages from geometric matches. The M layer has seven closed outlines. Other sizes drawn with open strokes are not fully recoverable.
 - [Coral + Co baby hat](https://www.coralandco.com/wp-content/uploads/2020/09/Free-Baby-Hat-and-Top-Knot-Sewing-Pattern.pdf) recovered three closed outlines across pages 2 and 3 of five. The remaining pages are not part of that join.
-- [Simply Sewing issue 9 part 1](https://simplysewingmag.com/wp-content/uploads/2026/04/Simply-Sewing-Patterns-issue-9-part-1-6fb1ed9.pdf) and [Hearty Sol vest](https://heartysol.net/wp-content/uploads/2021/04/Vest-Pattern.pdf) did not produce a verified assembly. Single-page inspection or manual entry remains available.
+- [Simply Sewing issue 9 part 1](https://simplysewingmag.com/wp-content/uploads/2026/04/Simply-Sewing-Patterns-issue-9-part-1-6fb1ed9.pdf) now joins pages 2–16 via its shared image. [Hearty Sol vest](https://heartysol.net/wp-content/uploads/2021/04/Vest-Pattern.pdf) did not produce a verified assembly. Single-page inspection or manual entry remains available.
 
 ## Reproduction
 

@@ -16,17 +16,23 @@ if (process.env.REAL_TILES)
       ['sasha4', 12, 13, 60],
       ['up4', 16, 16, 10],
       ['baby', 2, 5, 3],
-      ['cape', 0, 16, 0],
+      ['cape', 15, 16, 8],
       ['vest', 0, 13, 0],
     ] as const) {
       await page.locator('input[type=file]').setInputFiles('work/' + name + '.pdf')
       await page.getByText('Auto-join pages', { exact: true }).click()
-      const info = page.locator('.tileInfo')
+      const info = page.locator('.tileInfo').first()
       if (!pages) {
         await expect(info).toContainText('Could not verify')
         await expect(page.locator('.pdfOutline')).toHaveCount(0)
       } else {
-        await expect(info).toContainText(pages + ' of ' + total + ' pages joined')
+        await expect(info).toContainText(pages + ' of ' + total + ' pages joined', { timeout: 45000 })
+        if (name === 'cape') {
+          await expect(page.locator('.scanInfo')).toBeVisible()
+          const edges = await page.locator('.pdfTarget title').allTextContents()
+          for (const edge of edges.slice(0, 4))
+            expect(Math.abs(parseFloat(edge.split('·')[1]) - 100)).toBeLessThan(0.8)
+        }
         await expect(page.locator('.tileMap rect')).toHaveCount(pages)
         const layer = page.locator('.pdfBar select').last()
         if (name === 'lallie4') {
