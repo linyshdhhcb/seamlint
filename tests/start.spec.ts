@@ -95,7 +95,7 @@ test('sample cards, isolate matching layers, then resume a session from the guid
 
 test('direct file chooser, format help and failure recovery from home', async ({ page }) => {
   await page.goto('/')
-  await click(page, 'Supported SVG & JSON')
+  await click(page, 'Supported PDF, SVG & JSON')
   await expect(page.getByRole('dialog')).toContainText('GarmentCode')
   await page.keyboard.press('Escape')
   const pending = page.waitForEvent('filechooser')

@@ -1,0 +1,196 @@
+dialog:has(.pdf) {
+  width: 1040px;
+  max-width: 96vw;
+}
+.pdfBar,
+.pdfBar > div,
+.pdfActions,
+.pdfPick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pdfBar {
+  margin: 8px 0 14px;
+  flex-wrap: wrap;
+}
+.pdfBar strong {
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 38%;
+}
+.pdfBar > div {
+  gap: 3px;
+}
+.pdf select,
+.pdf input {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--ticks);
+  border-radius: 7px;
+  padding: 7px;
+  min-height: 36px;
+}
+.pdfBar select {
+  max-width: 155px;
+}
+.pdf input {
+  width: 85px;
+}
+.pdfGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 20px;
+}
+.pdfViewport {
+  container-type: size;
+  height: clamp(365px, 68vh, 760px);
+  background: var(--soft);
+  overflow: auto;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.pdfPage {
+  position: relative;
+  background: white;
+  margin: auto;
+}
+.pdfPage canvas,
+.pdfPage svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.pdfPage path {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke-linecap: round;
+}
+.pdfHalo {
+  stroke: transparent;
+  stroke-width: 11;
+  cursor: pointer;
+  pointer-events: stroke;
+}
+.pdfMark.proposed {
+  stroke-dasharray: 6 5;
+}
+.pdfPanel .proposal {
+  font-weight: 600;
+  margin-top: 6px;
+}
+.pdfTarget {
+  stroke: #2272ed;
+  stroke-width: 2;
+  stroke-opacity: 0.67;
+  cursor: pointer;
+  pointer-events: stroke;
+}
+.pdfMark {
+  stroke: currentColor;
+  stroke-width: 4;
+  pointer-events: none;
+  color: #ed8a11;
+}
+.pdf .edgeA {
+  color: #5740d7;
+}
+.pdf .edgeB {
+  color: #007d65;
+}
+.pdfPanel {
+  min-width: 0;
+}
+.pdfPanel h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.pdfPanel p {
+  margin: 8px 0;
+}
+.pdfLines {
+  width: 100%;
+  margin: 2px 0 6px;
+}
+.pdfPick {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--edge);
+  font-variant-numeric: tabular-nums;
+}
+.pdfPick small {
+  overflow-wrap: anywhere;
+}
+.pdfPick strong {
+  white-space: nowrap;
+  margin-left: auto;
+}
+.pdfPick b {
+  background: white;
+  border-radius: 6px;
+  padding: 5px 8px;
+  border: 1px solid currentColor;
+}
+.pdfActions {
+  margin: 12px 0;
+}
+.pdfActions .primary {
+  flex: 1;
+}
+.pdfPanel summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding: 6px 0;
+}
+.pdfPanel > small {
+  display: block;
+  margin: 6px 0;
+  line-height: 1.6;
+}
+.pdfPanel > .link {
+  padding: 0;
+}
+@media (max-width: 760px) {
+  dialog section:has(.pdf) {
+    padding: 12px;
+  }
+  .pdfGrid {
+    display: block;
+  }
+  .pdfBar {
+    gap: 4px;
+    margin: 3px 0 8px;
+  }
+  .pdfBar strong {
+    max-width: 100%;
+    width: 100%;
+    font-size: 12px;
+  }
+  .pdfBar label {
+    font-size: 12px;
+  }
+  .pdfBar select {
+    max-width: 84px;
+    padding: 3px;
+  }
+  .pdfViewport {
+    height: 37dvh;
+    min-height: 210px;
+  }
+  .pdfPanel {
+    margin-top: 12px;
+  }
+  .pdfPanel p {
+    font-size: 12px;
+    margin: 4px 0;
+  }
+  .pdfPick {
+    padding: 4px 0;
+  }
+  .pdfActions {
+    margin: 7px 0;
+  }
+}

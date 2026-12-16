@@ -1,0 +1,455 @@
+import { useEffect, useRef, useState } from 'react'
+import type { PDFDocumentProxy } from 'pdfjs-dist'
+import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { MinusSignIcon, PlusSignIcon, ArrowRight02Icon, RefreshIcon } from '@hugeicons/core-free-icons'
+import { Button, Icon, type Translate } from './shared'
+import { extractLines, suggestSides, type Line } from './pdfLines'
+import { Manual } from './Manual'
+import { type Limits } from './core'
+import { type Sheet, display } from './measurements'
+import './pdf.css'
+
+type Document = { pdf: typeof import('pdfjs-dist'); doc: PDFDocumentProxy }
+type Page = {
+  index: number
+  width: number
+  height: number
+  lines: Line[]
+  clipped: number
+  layers: Map<string, string>
+}
+type Pick = { line: Line; page: number; layer: string }
+const mm = (length: number) => length.toFixed(2) + ' mm'
+const commonLayer = (name: string) => /\ball sizes\b|全部尺码|所有尺码/i.test(name)
+
+export function Pdf({
+  file,
+  t,
+  limits,
+  manual,
+}: {
+  file: File
+  t: Translate
+  limits: Limits
+  manual: () => void
+}) {
+  const [document, setDocument] = useState<Document>()
+  const [page, setPage] = useState<Page>()
+  const [index, go] = useState(1)
+  const [layer, filter] = useState('')
+  const [failed, fail] = useState(false)
+  const [zoom, scale] = useState(1)
+  const [picked, choose] = useState<Pick[]>([])
+  const [hover, highlight] = useState<number>()
+  const [sheet, edit] = useState<Sheet>()
+  const [factor, calibrate] = useState(1)
+  const [reference, setReference] = useState('')
+  const [ready, painted] = useState(false)
+  const preview = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    let cancelled = false
+    let loading: ReturnType<Document['pdf']['getDocument']> | undefined
+    async function open() {
+      const pdf = await import('pdfjs-dist')
+      pdf.GlobalWorkerOptions.workerSrc = workerSrc
+      const data = await file.arrayBuffer()
+      if (cancelled) return
+      loading = pdf.getDocument({
+        data,
+        useWorkerFetch: false,
+        enableXfa: false,
+        maxImageSize: 16000000,
+        verbosity: 0,
+      })
+      const doc = await loading.promise
+      if (doc.numPages > 1500) throw Error('Too many pages')
+      if (!cancelled) setDocument({ pdf, doc })
+    }
+    open().catch(() => {
+      if (!cancelled) fail(true)
+    })
+    return () => {
+      cancelled = true
+      void loading?.destroy()
+    }
+  }, [file])
+
+  useEffect(() => {
+    if (!document) return
+    let cancelled = false
+    const { pdf, doc } = document
+    async function read() {
+      const pg = await doc.getPage(index)
+      const viewport = pg.getViewport({ scale: 25.4 / 72 })
+      const { width, height } = viewport
+      if (!(width > 0 && height > 0 && Math.max(width, height) < 30000)) throw Error('Page bounds')
+      const config = await doc.getOptionalContentConfig()
+      const data = extractLines(
+        pdf,
+        await pg.getOperatorList({ annotationMode: pdf.AnnotationMode.DISABLE }),
+        viewport,
+      )
+      if (cancelled) return
+      const layers = new Map<string, string>()
+      for (const l of data.lines)
+        if (l.layer) layers.set(l.layer, config?.getGroup(l.layer)?.name || l.layer)
+      filter((previous) => (layers.has(previous) ? previous : ''))
+      setPage({ ...data, index, width, height, layers })
+    }
+    read().catch(() => {
+      if (!cancelled) fail(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [document, index])
+
+  useEffect(() => {
+    if (!page || !document || sheet) return
+    const { doc, pdf } = document
+    let cancelled = false
+    let stop: (() => void) | undefined
+    async function render() {
+      const pg = await doc.getPage(index)
+      const config = await doc.getOptionalContentConfig()
+      if (cancelled || !preview.current) return
+      if (config)
+        for (const [id, name] of page!.layers)
+          config.setVisibility(id, !layer || id === layer || commonLayer(name), false)
+      const natural = pg.getViewport({ scale: 1 })
+      const viewport = pg.getViewport({ scale: 2400 / Math.max(natural.width, natural.height) })
+      const canvas = window.document.createElement('canvas')
+      canvas.width = Math.ceil(viewport.width)
+      canvas.height = Math.ceil(viewport.height)
+      const job = pg.render({
+        canvas,
+        viewport,
+        optionalContentConfigPromise: Promise.resolve(config),
+        annotationMode: pdf.AnnotationMode.DISABLE,
+      })
+      stop = () => job.cancel()
+      await job.promise
+      if (cancelled) return
+      preview.current?.replaceChildren(canvas)
+      painted(true)
+    }
+    render().catch(() => {
+      if (!cancelled) fail(true)
+    })
+    return () => {
+      cancelled = true
+      stop?.()
+    }
+  }, [document, page, index, layer, sheet])
+
+  const fallback = (
+    <button className="link" onClick={manual}>
+      {t('Enter lengths instead', '手动输入缝长')}
+    </button>
+  )
+  if (failed)
+    return (
+      <>
+        <p className="error" role="alert">
+          {t(
+            'Unable to read this PDF. Try an unlocked copy or export a single page.',
+            '无法读取此 PDF。请换用未加密的文件，或单独导出一页。',
+          )}
+        </p>
+        {fallback}
+      </>
+    )
+  if (sheet)
+    return (
+      <>
+        <button
+          className="link"
+          onClick={() => {
+            painted(false)
+            edit(undefined)
+          }}
+        >
+          {t('Reselect PDF lines', '返回 PDF 重新选线')}
+        </button>
+        <Manual fromPdf {...{ sheet, t, limits }} update={edit} />
+      </>
+    )
+  if (!document || !page)
+    return <p aria-live="polite">{t('Reading PDF on this device…', '正在本机读取 PDF…')}</p>
+  const lines = page.lines.filter(
+    (l) => !layer || !l.layer || l.layer === layer || commonLayer(page.layers.get(l.layer) ?? ''),
+  )
+  const suggestion = !picked.length && ready ? suggestSides(lines) : undefined
+  const visible = (p: Pick, l: Line) => p.page === index && p.line.id === l.id
+  const value = (p: Pick) => p.line.length * factor
+  const capture = (line: Line) => ({ line, page: index, layer: page.layers.get(line.layer) ?? '' })
+  const select = (l: Line) => {
+    if (!ready) return
+    if (picked.some((p) => visible(p, l))) return
+    choose([...picked.slice(0, 1), capture(l)])
+    highlight(undefined)
+  }
+  const lineLabel = (l: Line) =>
+    '#' + (l.id + 1) + ' · ' + mm(l.length * factor) + (l.layer ? ' · ' + page.layers.get(l.layer) : '')
+  const different =
+    picked.length === 2 && picked[0].layer && picked[1].layer && picked[0].layer !== picked[1].layer
+  const ratio = Number(reference) / picked[0]?.line.length
+  return (
+    <div className="pdf">
+      <div className="pdfBar">
+        <strong title={file.name}>{file.name}</strong>
+        <label>
+          {t('Page', '页码')}{' '}
+          <select
+            value={index}
+            onChange={(e) => {
+              setPage(undefined)
+              painted(false)
+              go(+e.target.value)
+              scale(1)
+              highlight(undefined)
+            }}
+          >
+            {Array.from({ length: document.doc.numPages }, (_, i) => (
+              <option key={i} value={i + 1}>
+                {i + 1} / {document.doc.numPages}
+              </option>
+            ))}
+          </select>
+        </label>
+        {page.layers.size > 1 && (
+          <label>
+            {t('Layer', '图层')}{' '}
+            <select
+              value={layer}
+              onChange={(e) => {
+                painted(false)
+                filter(e.target.value)
+                highlight(undefined)
+              }}
+            >
+              <option value="">{t('All layers', '全部图层')}</option>
+              {[...page.layers].map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <div>
+          <Button
+            label={t('Zoom out', '缩小')}
+            i={MinusSignIcon}
+            disabled={zoom <= 1}
+            onClick={() => scale(zoom / 2)}
+          />
+          {zoom}×
+          <Button
+            label={t('Zoom in', '放大')}
+            i={PlusSignIcon}
+            disabled={zoom >= 8}
+            onClick={() => scale(zoom * 2)}
+          />
+        </div>
+      </div>
+      <div className="pdfGrid">
+        <div className="pdfViewport" aria-busy={!ready}>
+          <div
+            className="pdfPage"
+            style={{
+              aspectRatio: page.width / page.height,
+              width: 'min(' + zoom * 100 + '%, ' + (zoom * 100 * page.width) / page.height + 'cqh)',
+            }}
+          >
+            <div ref={preview} />
+            {ready && (
+              <svg viewBox={'0 0 ' + page.width + ' ' + page.height} aria-hidden="true">
+                {[true, false].map((halo) =>
+                  lines.map((l) => (
+                    <path
+                      className={halo ? 'pdfHalo' : 'pdfTarget'}
+                      key={l.id}
+                      d={l.d}
+                      data-line={halo ? undefined : l.id + 1}
+                      onMouseEnter={() => highlight(l.id)}
+                      onMouseLeave={() => highlight(undefined)}
+                      onClick={() => select(l)}
+                    >
+                      <title>{lineLabel(l)}</title>
+                    </path>
+                  )),
+                )}
+                {suggestion?.map((l) => (
+                  <path className="pdfMark proposed" key={l.id} d={l.d} />
+                ))}
+                {lines.map((l) => {
+                  const slot = picked.findIndex((p) => visible(p, l))
+                  if (slot < 0 && l.id !== hover) return null
+                  return (
+                    <path
+                      key={l.id}
+                      className={'pdfMark ' + (slot === 0 ? 'edgeA' : slot === 1 ? 'edgeB' : '')}
+                      d={l.d}
+                    />
+                  )
+                })}
+              </svg>
+            )}
+          </div>
+        </div>
+        <div className="pdfPanel">
+          <h3>
+            {!lines.length
+              ? t('No measurable lines', '本页没有可量的线')
+              : picked.length === 2
+                ? t('Review the two lines', '核对选中的两条线')
+                : picked.length
+                  ? t('Now select edge B', '再选要缝合的边 B')
+                  : t('Select edge A', '先选第一条边 A')}
+          </h3>
+          {lines.length ? (
+            <>
+              <p>
+                {t(
+                  'Choose a size layer if available. Click a blue line or pick its number. Check both ends and use stitching lines, not cutting lines.',
+                  '有尺码图层时先选尺码。点击图中的蓝线或从下方选编号。请核对两端，选下针的缝合线，避开裁剪边。',
+                )}
+              </p>
+              <select
+                className="pdfLines"
+                aria-label={t('Detected lines', '识别出的线')}
+                disabled={!ready}
+                value=""
+                onChange={(e) => {
+                  const l = lines.find((l) => l.id === +e.target.value)
+                  if (l) select(l)
+                }}
+              >
+                <option disabled value="">
+                  {hover === undefined
+                    ? t(lines.length + ' candidate lines', lines.length + ' 条候选线')
+                    : lineLabel(page.lines[hover])}
+                </option>
+                {lines.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {lineLabel(l)}
+                  </option>
+                ))}
+              </select>
+            </>
+          ) : (
+            <p>
+              {t(
+                'This page may be a scan, instructions or clipped tiles. Try another page or the untiled vector file.',
+                '可能是扫描图、说明页或跨页的碎片。请换页，或使用未分页的矢量纸样。',
+              )}
+            </p>
+          )}
+          {suggestion && (
+            <button className="link proposal" onClick={() => choose(suggestion.map(capture))}>
+              {t('Use the two suggested lines in orange', '使用橙色虚线标出的候选边')}
+            </button>
+          )}
+          <div aria-live="polite">
+            {['A', 'B'].map((letter, i) => (
+              <div key={i} className="pdfPick">
+                <b className={i ? 'edgeB' : 'edgeA'}>{letter}</b>
+                {picked[i] ? (
+                  <>
+                    <small>
+                      {t('p.', '第 ')}
+                      {picked[i].page}
+                      {t('', ' 页')} · #{picked[i].line.id + 1} {picked[i].layer}
+                    </small>
+                    <strong>{mm(value(picked[i]))}</strong>
+                  </>
+                ) : (
+                  t('Not selected', '待选择')
+                )}
+              </div>
+            ))}
+            {different && (
+              <p className="warning">
+                {t(
+                  'These lines belong to different layers. Check the sizes.',
+                  '两条线来自不同图层，请核对尺码。',
+                )}
+              </p>
+            )}
+            {picked.length === 2 && (
+              <p>
+                {t('Difference before ease · ', '未计预留差，相差 ')}
+                <b>{mm(Math.abs(value(picked[0]) - value(picked[1])))}</b>
+              </p>
+            )}
+          </div>
+          <div className="pdfActions">
+            <Button
+              label={t('Reset selection', '重选')}
+              i={RefreshIcon}
+              disabled={!picked.length}
+              onClick={() => choose([])}
+            />
+            <button
+              className="primary"
+              disabled={picked.length !== 2}
+              onClick={() => {
+                edit({
+                  unit: 'mm',
+                  name: (
+                    file.name +
+                    ' · ' +
+                    picked.map((p) => 'p' + p.page + ' #' + (p.line.id + 1) + ' ' + p.layer).join(' / ')
+                  ).slice(0, 60),
+                  rows: [{ a: value(picked[0]).toFixed(2), b: value(picked[1]).toFixed(2), ease: '0' }],
+                })
+              }}
+            >
+              {t('Check lengths', '检查缝长')}
+              <Icon i={ArrowRight02Icon} />
+            </button>
+          </div>
+          <details>
+            <summary>
+              {t('PDF scale', '纸样比例')} · {display(factor * 100)}%
+            </summary>
+            <p>
+              {t(
+                'For a scaled drawing, reset and select one side of the test square as A. Enter its printed target in mm. Applies to all pages.',
+                '若原图缩放过，重选校准方框的一边作为 A，输入标注的实际毫米数。校准会应用到全部页面。',
+              )}
+            </p>
+            <input
+              type="number"
+              aria-label={t('Known length in mm', '已知长度（毫米）')}
+              placeholder="mm"
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+            />
+            <button
+              disabled={picked.length !== 1 || !(ratio >= 0.1 && ratio <= 10)}
+              onClick={() => {
+                calibrate(ratio)
+                choose([])
+                setReference('')
+              }}
+            >
+              {t('Calibrate', '校准')}
+            </button>
+            {factor !== 1 && <button onClick={() => calibrate(1)}>100%</button>}
+          </details>
+          <small>
+            {t(
+              'Check the scale first. Labels and guides may also be blue. Separate pages are not stitched automatically.',
+              '请先核对比例。辅助线也可能被标蓝，分页纸样不会自动拼页。',
+            )}
+            {page.clipped > 0 &&
+              t(' Some paths exceed the visible area and were skipped.', '已略过超出可见范围的线段。')}
+          </small>
+          {fallback}
+        </div>
+      </div>
+    </div>
+  )
+}

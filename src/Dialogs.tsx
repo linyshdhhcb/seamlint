@@ -10,7 +10,7 @@ import { defaults, type Limits, type Pattern } from './core'
 import { evaluate } from './demo'
 import { Button, repo, local, type Translate } from './shared'
 
-export type Modal = 'manual' | 'lab' | 'help' | 'import' | 'settings' | 'file'
+export type Modal = 'pdf' | 'manual' | 'lab' | 'help' | 'import' | 'settings' | 'file'
 export function Dialog({
   title,
   close,

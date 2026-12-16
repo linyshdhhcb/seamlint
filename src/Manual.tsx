@@ -58,11 +58,13 @@ function MeasuringGuide({ t }: { t: Translate }) {
 }
 
 export function Manual({
+  fromPdf,
   t,
   sheet,
   update,
   limits,
 }: {
+  fromPdf?: boolean
   t: Translate
   sheet: Sheet
   update: (v: Sheet) => void
@@ -168,7 +170,16 @@ export function Manual({
 
   return (
     <div className="manual">
-      <MeasuringGuide t={t} />
+      {fromPdf ? (
+        <p>
+          {t(
+            'Measured from PDF lines in mm. Verify the scale, endpoints and planned ease. Save an editable sheet before closing.',
+            '已从所选 PDF 线条自动量取毫米数。请核对比例、端点和预留差，关闭前可保存可编辑记录。',
+          )}
+        </p>
+      ) : (
+        <MeasuringGuide t={t} />
+      )}
       <div className="measureSetup">
         <input
           aria-label={t('Seam name', '缝边名称')}

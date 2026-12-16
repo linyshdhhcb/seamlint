@@ -335,12 +335,12 @@ export function Start({ t, learn, begin, home, upload, guide, manual, open, resu
                 <Icon i={LockKeyIcon} size={16} />
                 {t('Files stay on this device.', '文件只在本机处理。')}{' '}
                 <button className="link" onClick={guide}>
-                  {t('Supported SVG & JSON', '支持哪些 SVG 和 JSON？')}
+                  {t('Supported PDF, SVG & JSON', '支持哪些 PDF、SVG 和 JSON？')}
                 </button>
               </div>
               <button className="byHand" onClick={manual}>
                 <Icon i={RulerIcon} size={17} />
-                {t('Paper pattern or PDF? Enter lengths by hand', '纸质纸样或 PDF？手动输入缝长')}
+                {t('Paper or scan? Enter lengths by hand', '纸质纸样或扫描件？手动输入缝长')}
                 <Icon i={ArrowRight02Icon} size={16} />
               </button>
             </>

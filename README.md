@@ -15,7 +15,9 @@
 
 ### Check your own pattern
 
-1. For paper or PDF, choose **Enter lengths by hand**. Print PDFs at actual size and verify the test square. Choose cm or mm. Measure along the stitching lines from matching ends. Start a new row at each notch, measuring only the next section. Leave ease at zero for equal edges.
+**Vector PDF** — Choose **Import pattern** and select a PDF up to 25 MB. Use an untiled file when possible. Choose a page and size layer, verify the test square, then pick two blue stitching lines or confirm a suggested pair in orange. Choose **Check lengths**. You can select across pages. Tile assembly, notch pairing and full seam inference are outside this mode. See [PDF usage and six real patterns](docs/pdf.md).
+
+1. For paper or scans, choose **Enter lengths by hand**. Print at actual size and verify the test square. Choose cm or mm. Measure along the stitching lines from matching ends. Start a new row at each notch, measuring only the next section. Leave ease at zero for equal edges.
 2. Try two sections in cm. Enter A 12.6 and B 12, then A 17.4 and B 18. Both edges total 30 cm, yet the notches are 6 mm apart. Remeasure and check the design before adjusting. The [skirt fixture](tests/fixtures/skirt.svg) uses the same measurements.
 3. Save a TXT summary to read or a manual JSON sheet to edit later. Import that sheet on the start page to recalculate with current limits. Reloading clears unsaved entries.
 
@@ -35,7 +37,7 @@ Use **V** to select, **H** to pan and **0** to fit. Drag the background or zoom 
 
 The default warning threshold is 2 mm and the error threshold is 5 mm. Both are inclusive. Choose tolerances appropriate to your fabric and construction.
 
-**Input scope.** SeamLint reads [annotated SVG](docs/format.md), selected FreeSewing exports and [supported JSON templates](docs/garments.md) with explicit stitch pairs. It has no AI inference, PDF or DXF importer. A defect can cancel inside an unmarked interval. The tool cannot certify fit, infer fabric behavior or replace a test sew. The examples are inspection fixtures, unsuitable as production patterns.
+**Input scope.** In addition to measuring PDF lines, SeamLint reads [annotated SVG](docs/format.md), selected FreeSewing exports and [supported JSON templates](docs/garments.md) with explicit stitch pairs. It has no AI inference or DXF importer. A defect can cancel inside an unmarked interval. The tool cannot certify fit, infer fabric behavior or replace a test sew. The examples are inspection fixtures, unsuitable as production patterns.
 
 **Privacy.** The site is static. Files and measurements stay in memory on your device. Language and theme preferences use browser storage. There is no account, API key, analytics or upload service.
 

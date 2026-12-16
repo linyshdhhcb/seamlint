@@ -26,6 +26,7 @@ import { Dialog, Settings, Guide, Lab, FileActions, type Modal } from './Dialogs
 import { Board } from './Board'
 import { Inspection } from './Inspection'
 import { Manual } from './Manual'
+import { Pdf } from './Pdf'
 import { emptySheet, readSaved } from './measurements'
 import { Start } from './Start'
 import './style.css'
@@ -89,6 +90,7 @@ function App() {
     return () => window.removeEventListener('hashchange', change)
   }, [])
   const [sheet, update] = useState(emptySheet)
+  const [pdfFile, setPdfFile] = useState<File>()
   const [opened, setOpened] = useState(false)
   const [zh, setZh] = useState(() => (preference('lang') ?? navigator.language).startsWith('zh'))
   const [dark, setDark] = useState(() => preference('theme') === 'dark')
@@ -106,7 +108,10 @@ function App() {
   const [drawer, setDrawer] = useState<'pieces' | 'results'>()
   const [passed, tab] = useState(false)
   const [dialog, show] = useState<Modal>()
-  const [failure, fail] = useState<'' | 'size' | 'format' | 'extension' | 'report'>('')
+  useEffect(() => {
+    if (dialog !== 'pdf') setPdfFile(undefined)
+  }, [dialog])
+  const [failure, fail] = useState<'' | 'size' | 'format' | 'extension' | 'report' | 'pdf'>('')
   const [toast, notify] = useState('')
   const [revision, reset] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -202,6 +207,16 @@ function App() {
     if (!file || busy) return
     setBusy(true)
     try {
+      if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+        if (file.size > 25 * 1024 * 1024) {
+          fail('pdf')
+          show('import')
+        } else {
+          setPdfFile(file)
+          show('pdf')
+        }
+        return
+      }
       if (file.size > maxBytes) throw Error()
       const text = await file.text()
       const saved = readSaved(text)
@@ -239,6 +254,7 @@ function App() {
     close()
   }
   const modalTitles = {
+    pdf: t('Measure PDF lines', '识别 PDF 缝边'),
     manual: t('Compare seam lengths', '手动比较缝长'),
     lab: t('Test lab', '测试实验室'),
     help: t('Quick guide', '快速指南'),
@@ -346,7 +362,7 @@ function App() {
       <input
         ref={input}
         type="file"
-        accept=".svg,.json,image/svg+xml,application/json"
+        accept=".svg,.json,.pdf,image/svg+xml,application/json,application/pdf"
         hidden
         onChange={(e) => {
           upload(e.target.files?.[0])
@@ -510,14 +526,14 @@ function App() {
             <i />
             mm
             <i />
-            v1.5.0
+            v1.6.0
           </footer>
         </>
       )}
       {dragging && !dialog && (
         <div className="dropPattern">
           <Icon i={Upload01Icon} size={36} />
-          {t('Drop an SVG or JSON pattern to check it', '松开鼠标，检查 SVG 或 JSON 纸样')}
+          {t('Drop a PDF, SVG or JSON pattern', '松开鼠标，读取 PDF、SVG 或 JSON 纸样')}
         </div>
       )}
       {toast && !drawer && (
@@ -563,30 +579,38 @@ function App() {
             />
           )}
           {dialog === 'help' && <Guide t={t} practice={() => navigate('learn')} />}
+          {dialog === 'pdf' && pdfFile && (
+            <Pdf file={pdfFile} t={t} limits={limits} manual={() => show('manual')} />
+          )}
           {dialog === 'manual' && <Manual {...{ t, sheet, update, limits }} />}
           {dialog === 'import' && (
             <>
               {failure && (
                 <p role="alert" className="error">
-                  {failure === 'report'
+                  {failure === 'pdf'
                     ? t(
-                        'This JSON is a workspace report. Import the original pattern or the SVG saved from the file menu to check it again.',
-                        '这是工作台导出的检查报告。要重新检查，请导入原纸样，或在工作台文件菜单里保存的 SVG。',
+                        'PDF files can be up to 25 MB. Export fewer pages.',
+                        'PDF 上限为 25 MB，请只导出需要的页面。',
                       )
-                    : failure === 'size'
+                    : failure === 'report'
                       ? t(
-                          'This file exceeds 2 MB. Export a single size and try again.',
-                          '文件超过 2 MB，请单独导出一个尺码再试。',
+                          'This JSON is a workspace report. Import the original pattern or the SVG saved from the file menu to check it again.',
+                          '这是工作台导出的检查报告。要重新检查，请导入原纸样，或在工作台文件菜单里保存的 SVG。',
                         )
-                      : failure === 'extension'
+                      : failure === 'size'
                         ? t(
-                            'PDF, DXF and photos cannot be read directly. Measure the two stitching lines and enter the lengths below.',
-                            '暂时无法直接读取 PDF、DXF 或照片。可以先量出两条缝合线的长度，再手动检查。',
+                            'This file exceeds 2 MB. Export a single size and try again.',
+                            '文件超过 2 MB，请单独导出一个尺码再试。',
                           )
-                        : t(
-                            'Could not read the measurements or identify which edges sew together. Enter lengths by hand or try a supported file.',
-                            '没有读到有效的测量记录，或无法识别哪些边要缝在一起。可以手动输入长度，或换一个支持的文件。',
-                          )}
+                        : failure === 'extension'
+                          ? t(
+                              'DXF and photos cannot be read directly. Measure the two stitching lines and enter the lengths below.',
+                              '暂时无法直接读取 DXF 或照片。可以先量出两条缝合线的长度，再手动检查。',
+                            )
+                          : t(
+                              'Could not read the measurements or identify which edges sew together. Enter lengths by hand or try a supported file.',
+                              '没有读到有效的测量记录，或无法识别哪些边要缝在一起。可以手动输入长度，或换一个支持的文件。',
+                            )}
                 </p>
               )}
               <button className={failure ? 'primary' : 'link'} onClick={() => show('manual')}>
@@ -595,8 +619,15 @@ function App() {
               <div className="guide">
                 <p>
                   {t(
-                    'Choose a file or drop it onto the page. Checks run on this device. Maximum file size is 2 MB.',
-                    '选择文件或直接拖到页面上，SeamLint 会在本机自动检查。单个文件最大 2 MB。',
+                    'Choose a file or drop it onto the page. Local processing only. SVG and JSON up to 2 MB, PDF up to 25 MB.',
+                    '选择或拖入文件，仅在本机处理。SVG 和 JSON 上限 2 MB，PDF 上限 25 MB。',
+                  )}
+                </p>
+                <p>
+                  <strong>PDF</strong>
+                  {t(
+                    'Pick two lines on a vector pattern for automatic measurement. Use manual entry for scans.',
+                    '矢量纸样可选两条线自动量长。扫描件请手动输入。',
                   )}
                 </p>
                 <p>
@@ -619,7 +650,7 @@ function App() {
                 disabled={busy}
                 onClick={() => input.current?.click()}
               >
-                {t('Choose SVG or JSON', '选择 SVG 或 JSON')}
+                {t('Choose PDF, SVG or JSON', '选择 PDF、SVG 或 JSON')}
               </button>
 
               <div className="buttons">
