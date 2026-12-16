@@ -172,9 +172,12 @@ export function Lab({ t, limits, inject }: { t: Translate; limits: Limits; injec
       {score && (
         <div className="scores">
           {[
-            [t('Accuracy', '准确率'), pct(score.tp + score.tn, 4680)],
+            [
+              t('Accuracy', '准确率'),
+              pct(score.tp + score.tn, score.tp + score.tn + score.fp + score.fn),
+            ],
             [t('Precision', '精确率'), pct(score.tp, score.tp + score.fp)],
-            [t('Recall', '召回率'), pct(score.tp, 90)],
+            [t('Recall', '召回率'), pct(score.tp, score.tp + score.fn)],
             [t('False positive rate', '误报率'), pct(score.fp, score.fp + score.tn)],
           ].map(([k, v]) => (
             <div key={k}>

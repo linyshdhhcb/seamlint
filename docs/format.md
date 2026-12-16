@@ -1,0 +1,35 @@
+# SeamLint SVG v1
+
+[Two-panel example](../examples/two-panels.svg) · [Boxy Tee](../examples/boxy-tee.svg) · [TypeScript types](../src/core/index.ts)
+
+Start with the two panels. In size M both vertical stitch lines are 280 mm. Their notches sit at 108 and 100 mm, so the intervals differ by +8 and −8 mm. Import the file and look for one error and four passing checks. Change 108 to 100 and run again for five passes.
+
+## Geometry
+
+Use the **stitch line**, excluding seam allowances. One user unit is one millimetre. Use the exact root attributes `width="420mm" height="320mm" viewBox="0 0 420 320"` for a 420 × 320 mm page. Replace the numbers consistently for your page. Export flat geometry without transforms or CSS. An import is limited to 2,000,000 bytes.
+
+1. Put a single `<metadata id="seamlint">` element first. Its text is JSON, with XML escaping where needed.
+2. Add one direct child `<path data-piece="A" data-index="0" d="…"/>` for every piece and size. The index starts at zero in the order listed in `sizes`. Use a unique piece/index pair. Stroke colors are for external viewers. SeamLint recolors layers by size.
+3. Use absolute `M`, then explicit `L`, `Q` or `C` commands and a final `Z`. Keep one closed contour per path, decimal coordinates, at most 256 segments and 12,000 characters per path. Split adjacent coordinates with spaces. Flatten groups, transforms and arcs beforehand. Keep segment order consistent across sizes.
+4. Download a copy from the file menu after importing. Only the annotated paths and metadata are preserved. Editing an SVG in a drawing program may strip metadata or reorder path segments. Recheck the associations after editing.
+
+## Metadata
+
+| Field             | Meaning                                                                                                                                                                                                                                                               |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `width`, `height` | Page dimensions from 1 to 100,000 mm                                                                                                                                                                                                                                  |
+| `sizes`           | 1–8 unique labels in grading order                                                                                                                                                                                                                                    |
+| `pieces`          | 1–32 objects with an ASCII `id` (letter followed by up to 7 letters, digits, underscores or hyphens), `name`, `note` and label position `label: {x, y}`. Optional `grain` takes two points. `fold: true` displays a vertical fold guide at the starting x coordinate. |
+| `seams`           | 1–128 named comparisons. Each includes `name`, `a`, `b` and `ease`. Add `marks` or `grade` to enable extra rules.                                                                                                                                                     |
+
+An edge like `{"piece":"B","start":3,"count":1,"reverse":true}` selects the fourth drawn segment of B and traverses it backwards. M does not count. Z closes the contour and can be selected. Count contiguous segments in path order before reversing the entire selected edge. Orient both edges from the same sewing landmark.
+
+- **marks** contains one object per size. Each object has paired arrays `a` and `b` of cumulative distances along the respective oriented edges. Start and end are implicit. Use strictly increasing positive distances inside each edge, with the same count on both sides.
+- **ease** lists intended A minus B for each interval, shared across sizes. Use `[0]` for equal edges without notches. If B must be 2 mm longer in each of two sections, use `[-2, -2]`. The sum is the intended total difference.
+- **grade** lists expected changes in the length of B from each size to the next. For S, M, L with expected increases of 5 and 7 mm, use `[5, 7]`. Omit this field if no grading schedule is known.
+
+## Reporting
+
+The engine computes arc lengths with svg-path-properties. It reports full length, the worst absolute interval residual (first on ties), and optionally the B-side grading step. Every check uses `delta = a - b - expected`. A grading result uses current and previous B lengths in the two measurement fields. The JSON index `interval` is zero-based, or −1 for a whole edge. The UI counts from 1. Classification uses absolute residuals rounded to six decimal places to suppress numerical noise. Display values round to tenths of a millimetre. Defaults are 2 mm for warnings and 5 mm for errors, inclusive.
+
+A pass validates the supplied relationships only. Errors within a single unmarked interval can still cancel. Add registration marks where local matching matters. The sample neckband check compares its long edges. It does not predict stretch or neck fit.

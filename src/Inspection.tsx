@@ -36,11 +36,11 @@ function Details({ p, r, t, total }: { p: Pattern; r: Reading; t: Translate; tot
   const labels = pair(p, r).map((id, i) =>
     r.rule === 'grade' ? p.sizes[r.size - i] : local(p.pieces.find((x) => x.id === id)!.name, t),
   )
-  const equalTotal = r.rule === 'balance' && p.seams[r.seam].marks
+  const hasIntervals = r.rule === 'balance' && p.seams[r.seam].marks
   const info =
     r.rule === 'grade'
       ? t('Expected size increment', '预期放码增量')
-      : equalTotal
+      : hasIntervals
         ? t('Notch interval', '对位区间') + ' ' + (r.interval + 1)
         : t('Expected difference', '预期长度差')
   return (
@@ -54,7 +54,7 @@ function Details({ p, r, t, total }: { p: Pattern; r: Reading; t: Translate; tot
       <div className="reading">
         <span>{info}</span>
         <span className="mono">
-          {equalTotal ? t('Ease ', '吃势 ') : ''}
+          {hasIntervals ? t('Ease ', '吃势 ') : ''}
           {mm(r.expected)}
         </span>
       </div>

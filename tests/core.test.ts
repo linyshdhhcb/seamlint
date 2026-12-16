@@ -36,6 +36,17 @@ test('bad geometry associations fail closed', () => {
   p.seams[0].a.count = 100
   expect(() => inspect(p)).toThrow()
 })
+test('multiple notches report the worst interval after signed ease', () => {
+  const p = example([])
+  const seam = p.seams[0]
+  seam.ease = [1, -1, 0]
+  seam.marks = p.sizes.map(() => ({ a: [51, 156], b: [50, 150] }))
+  const row = inspect(p).find((r) => r.rule === 'balance')
+  expect(row).toMatchObject({ interval: 1, expected: -1, delta: 6, status: 'error' })
+  seam.marks[0].b = [50]
+  expect(() => inspect(p)).toThrow('Unpaired notches')
+})
+
 test('seeded injection matrix includes true negatives', () => {
   const score = evaluate(defaults)
   expect(score).toEqual({ tp: 90, tn: 4590, fp: 0, fn: 0, seed: 42 })

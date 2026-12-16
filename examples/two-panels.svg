@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="320mm" viewBox="0 0 420 320" fill="none">
+  <metadata id="seamlint">
+    {
+      "width": 420,
+      "height": 320,
+      "sizes": ["S", "M"],
+      "pieces": [
+        {"id":"A","name":"Left","note":"Cut 1","label":{"x":95,"y":164}},
+        {"id":"B","name":"Right","note":"Cut 1","label":{"x":325,"y":164}}
+      ],
+      "seams": [{
+        "name":"Center",
+        "a":{"piece":"A","start":1,"count":1},
+        "b":{"piece":"B","start":3,"count":1,"reverse":true},
+        "ease":[0,0],
+        "marks":[{"a":[100],"b":[100]},{"a":[108],"b":[100]}],
+        "grade":[10]
+      }]
+    }
+  </metadata>
+  <path data-piece="A" data-index="0" stroke="#4089ea" d="M10 20 L170 20 L170 290 L10 290 Z"/>
+  <path data-piece="B" data-index="0" stroke="#4089ea" d="M250 20 L410 20 L410 290 L250 290 Z"/>
+  <path data-piece="A" data-index="1" stroke="#0da884" d="M10 20 L180 20 L180 300 L10 300 Z"/>
+  <path data-piece="B" data-index="1" stroke="#0da884" d="M240 20 L410 20 L410 300 L240 300 Z"/>
+</svg>

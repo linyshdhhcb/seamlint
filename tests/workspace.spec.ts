@@ -20,6 +20,8 @@ test('match markers, layers, zoom and grading detail', async ({ page }) => {
   await expect(page.locator('.details')).toContainText('+2.8 mm')
   await button(page, 'M').click()
   await expect(page.locator('.trace')).toHaveCount(1)
+  await button(page, 'L').click()
+  await expect(page.locator('.trace')).toHaveCount(1)
   await button(page, 'Show all').click()
   await button(page, 'Visibility Sleeve').click()
   await expect(page.locator('.piece')).toHaveCount(3)
@@ -86,6 +88,16 @@ test('tolerances, lab and injected SVG', async ({ page }) => {
   await upload(page, serialize(example([{ size: 1, rule: 'length', mm: 11.2 }])))
   await expect(page.locator('.file')).toContainText('custom.svg')
 })
+test('standalone two-panel fixture exposes cancellation and can be corrected', async ({ page }) => {
+  const svg = await readFile('examples/two-panels.svg', 'utf8')
+  await upload(page, svg)
+  await expect(page.locator('.details')).toContainText('+8.0 mm')
+  await expect(page.locator('.total')).toContainText('0.0 mm')
+  await expect(page.locator('article')).toHaveCount(1)
+  await upload(page, svg.replace('[108]', '[100]'))
+  await expect(page.locator('.empty')).toContainText('All checks passed')
+})
+
 test('narrow screens, theme and language', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await button(page, 'Results').click()

@@ -26,6 +26,16 @@ import { Board } from './Board'
 import { Inspection } from './Inspection'
 import './style.css'
 
+function preference(key: string, value?: string) {
+  try {
+    const name = 'seamlint.' + key
+    if (value !== undefined) localStorage.setItem(name, value)
+    return localStorage.getItem(name)
+  } catch {
+    return null
+  }
+}
+
 const all = (p: Pattern) => p.sizes.map((_, i) => i)
 const sample = example()
 const getIssues = (readings: Reading[]) =>
@@ -52,10 +62,8 @@ function Mini({ d }: { d: string }) {
   )
 }
 function App() {
-  const [zh, setZh] = useState(() =>
-    localStorage.lang ? localStorage.lang === 'zh' : navigator.language.startsWith('zh'),
-  )
-  const [dark, setDark] = useState(() => localStorage.theme === 'dark')
+  const [zh, setZh] = useState(() => (preference('lang') ?? navigator.language).startsWith('zh'))
+  const [dark, setDark] = useState(() => preference('theme') === 'dark')
   const t: Translate = (en, cn) => (zh ? cn : en)
   const [p, setP] = useState(sample)
   const [name, setName] = useState('Boxy Tee.svg')
@@ -79,11 +87,11 @@ function App() {
   const close = () => show(undefined)
   useEffect(() => {
     document.documentElement.lang = zh ? 'zh-CN' : 'en'
-    localStorage.lang = zh ? 'zh' : 'en'
+    preference('lang', zh ? 'zh' : 'en')
   }, [zh])
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-    localStorage.theme = dark ? 'dark' : 'light'
+    preference('theme', dark ? 'dark' : 'light')
   }, [dark])
   useEffect(() => {
     const id = setTimeout(() => notify(''), 3000)

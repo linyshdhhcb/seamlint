@@ -250,6 +250,7 @@ export function Board({
           {overlay.map((r, k) => {
             const { a, b, marks } = p.seams[r.seam],
               i = r.size
+            if (!layers.includes(i)) return null
             const on = !!active && keyOf(r) === keyOf(active)
             const color = 'var(--' + r.status + ')'
             const refs: [Edge, number, number[] | undefined][] =
