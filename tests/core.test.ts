@@ -31,6 +31,16 @@ test('compound edges can be traversed backwards', () => {
   expect(() => along(parts, edge, 31)).toThrow()
   expect(() => intervals(50, [12, 11])).toThrow()
 })
+test('partial spans use rest arclength before direction reversal', () => {
+  const parts = measure('M0 0L0 40L60 40Z')
+  const edge = { piece: 'A', start: 0, count: 2, range: [0.2, 0.7] as [number, number] }
+  expect(along(parts, edge, 0)).toEqual({ x: 0, y: 20 })
+  expect(along(parts, { ...edge, reverse: true }, 0).x).toBeCloseTo(30)
+  expect(along(parts, { ...edge, reverse: true }, 50).y).toBeCloseTo(20)
+  expect(() => along(parts, edge, 51)).toThrow()
+  expect(() => along(parts, { ...edge, range: [0.9, 0.2] }, 0)).toThrow()
+})
+
 test('bad geometry associations fail closed', () => {
   const p = example()
   p.seams[0].a.count = 100

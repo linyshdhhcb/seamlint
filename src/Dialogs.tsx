@@ -53,6 +53,11 @@ const externalExamples = import.meta.glob<string>('../examples/freesewing/*.svg'
   import: 'default',
   eager: true,
 })
+const garmentExamples = import.meta.glob<string>('../examples/garments/*.json', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+})
 export function FileActions({
   openDesign,
   t,
@@ -64,7 +69,7 @@ export function FileActions({
   save: () => void
   upload: () => void
   example: (clean: boolean) => void
-  openDesign: (file: string, svg: string) => void
+  openDesign: (file: string, source: string) => void
 }) {
   return (
     <div className="actions">
@@ -96,8 +101,30 @@ export function FileActions({
           {t('Coverage and results', '检查范围与实测结果')} ↗
         </a>
       </fieldset>
-      <Button i={Upload01Icon} label={t('Import SVG', '导入 SVG')} onClick={upload}>
-        {t('Import SVG', '导入 SVG')}
+      <fieldset className="designs">
+        <legend>{t('JSON patterns', 'JSON 纸样')}</legend>
+        <div>
+          {Object.entries(garmentExamples).map(([path, json]) => {
+            const file = path.split('/').at(-1)!
+            return (
+              <button key={file} onClick={() => openDesign(file, json)}>
+                {file === 'dress.json'
+                  ? t('FoldCraft dress', 'FoldCraft 连衣裙')
+                  : file === 'tee.json'
+                    ? t('GPG tee', 'GPG T 恤')
+                    : file === 'dress_pencil_specification.json'
+                      ? t('GarmentCode pencil dress', 'GarmentCode 铅笔连衣裙')
+                      : t('GarmentCode hoodie', 'GarmentCode 连帽衫')}
+              </button>
+            )
+          })}
+        </div>
+        <a href={repo + '/blob/main/docs/garments.md'} target="_blank" rel="noreferrer">
+          {t('Formats and results', '格式与实测结果')} ↗
+        </a>
+      </fieldset>
+      <Button i={Upload01Icon} label={t('Import pattern', '导入纸样')} onClick={upload}>
+        {t('Import pattern', '导入纸样')}
       </Button>
       <Button i={Download01Icon} label={t('Save current SVG', '保存当前 SVG')} onClick={save}>
         {t('Save current SVG', '保存当前 SVG')}
@@ -119,6 +146,7 @@ export function Settings({
   const [values, setValues] = useState(limits)
   const [seamIndex, chooseSeam] = useState(0)
   const [ease, setEase] = useState(() => pattern.seams.map((s) => s.ease.map(String)))
+  const [confirmed, confirmEase] = useState(() => pattern.seams.map((s) => !!s.easeConfirmed))
   const current = pattern.seams[seamIndex]
   const invalidEase = ease.some((row) =>
     row.some((value) => !value || !Number.isFinite(+value) || Math.abs(+value) > 100000),
@@ -131,7 +159,11 @@ export function Settings({
         if (valid && !invalidEase)
           save(values, {
             ...pattern,
-            seams: pattern.seams.map((s, i) => ({ ...s, ease: ease[i].map(Number) })),
+            seams: pattern.seams.map((s, i) => ({
+              ...s,
+              ease: ease[i].map(Number),
+              ...(s.allowEase ? { easeConfirmed: confirmed[i] } : {}),
+            })),
           })
       }}
     >
@@ -199,6 +231,18 @@ export function Settings({
             />
           </label>
         ))}
+        {current.allowEase && (
+          <label>
+            {t('Planned ease confirmed', '已核对预期吃势')}
+            <input
+              type="checkbox"
+              checked={confirmed[seamIndex]}
+              onChange={(e) =>
+                confirmEase(confirmed.map((v, i) => (i === seamIndex ? e.target.checked : v)))
+              }
+            />
+          </label>
+        )}
       </details>
       {invalidEase && (
         <p className="error">{t('Check all ease values.', '请检查所有缝边的吃势数值。')}</p>

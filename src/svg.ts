@@ -1,4 +1,5 @@
 import { inspect, measure, spans, type Pattern, type Point } from './core/index.js'
+import { readGarment } from './garment'
 import { readFreeSewing } from './freesewing'
 export const palette = [
   '#4089ea',
@@ -11,6 +12,12 @@ export const palette = [
   '#8d51a4',
 ]
 export const maxBytes = 2_000_000
+
+export function parsePattern(source: string): Pattern {
+  if (source.length > maxBytes) throw Error('Pattern too large')
+  const input = source.trimStart()
+  return input.startsWith('{') ? readGarment(input) : parseSvg(input)
+}
 
 export function serialize(pattern: Pattern) {
   const { paths, ...meta } = pattern
@@ -138,6 +145,8 @@ export function parseSvg(source: string): Pattern {
   }
   valid(Array.isArray(p.seams) && p.seams.length > 0 && p.seams.length <= 128)
   for (const s of p.seams) {
+    valid(s.easeConfirmed === undefined || typeof s.easeConfirmed === 'boolean')
+    valid(s.allowEase === undefined || typeof s.allowEase === 'boolean')
     valid(label(s.name) && list(s.ease) && s.ease.length)
     for (const head of [s.a, s.b]) {
       if (head.join !== undefined)

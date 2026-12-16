@@ -4,7 +4,7 @@
 
 Start with the two panels. In size M both vertical stitch lines are 280 mm. Their notches sit at 108 and 100 mm, so the intervals differ by +8 and −8 mm. Import the file and look for one error and four passing checks. Change 108 to 100 and run again for five passes.
 
-For direct FreeSewing imports, see the [supported designs and limits](freesewing.md). These have a dedicated importer. The rest of this page describes the editable SeamLint format.
+For supported JSON imports, see [the JSON audit](garments.md). For direct FreeSewing imports, see the [supported designs and limits](freesewing.md). These have a dedicated importer. The rest of this page describes the editable SeamLint format.
 
 ## Geometry
 
@@ -26,6 +26,8 @@ Use the **stitch line**, excluding seam allowances. One user unit is one millime
 
 An edge like `{"piece":"B","start":3,"count":1,"reverse":true}` selects the fourth drawn segment of B and traverses it backwards. M does not count. Z closes the contour and can be selected. Count contiguous segments in path order before reversing the entire selected edge. Orient both edges from the same sewing landmark.
 
+- **range** on a span optionally selects a normalized arclength interval before reversal, e.g. `[0.2, 0.7]` takes the middle 50% starting one fifth of the way along the specified segments. Require 0 ≤ start < end ≤ 1.
+- **allowEase** on a seam records explicit permission for unequal lengths. Until **easeConfirmed** is true, non-grading failures show as review warnings. The raw status and signed measurements remain in `results`. The interface and exported `findings` use `severity(finding)` to apply the review rule.
 - **marks** contains one object per size. Each object has paired arrays `a` and `b` of cumulative distances along the respective oriented edges. Start and end are implicit. Use strictly increasing positive distances inside each edge, with the same count on both sides.
 - **ease** lists intended A minus B for each interval, shared across sizes. Use `[0]` for equal edges without notches. If B must be 2 mm longer in each of two sections, use `[-2, -2]`. The sum is the intended total difference.
 - **grade** lists expected changes in the length of B from each size to the next. For S, M, L with expected increases of 5 and 7 mm, use `[5, 7]`. Omit this field if no grading schedule is known.
@@ -53,6 +55,6 @@ The JSON report includes the comparison definitions, the seam index for each res
 
 The `results` array keeps every check. Each balance reading includes `segments` with all signed interval residuals and `offsets` with the cumulative residual at each internal notch after planned ease. Each entry contains `delta` and `status`. Offsets help explain interval checks and do not add checks.
 
-`rawFlagCount` counts failed checks. The `findings` array lists the seam index, size, severity and contributing rules for each displayed issue. A failed total and a failed final interval share one finding only when they have the same sign, every earlier segment passes and all internal offsets pass. Severity follows the larger absolute residual. Grade checks stay separate. The core exports `findings(inspect(pattern))` for a single pattern, with the interval as the primary reading, the optional full reading in `combined` and `strongest(finding)` for display severity.
+`rawFlagCount` counts failed checks. The `findings` array lists the seam index, size, severity and contributing rules for each displayed issue. A failed total and a failed final interval share one finding only when they have the same sign, every earlier segment passes and all internal offsets pass. Severity follows the larger absolute residual. Grade checks stay separate. The core exports `findings(inspect(pattern))` for a single pattern, with the interval as the primary reading, the optional full reading in `combined` and `strongest(finding)` for the larger raw deviation.
 
 A pass validates the supplied relationships only. Errors within a single unmarked interval can still cancel. Add registration marks where local matching matters. The sample neckband check compares its long edges. It does not predict stretch or neck fit.

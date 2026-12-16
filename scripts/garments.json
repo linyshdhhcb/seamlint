@@ -1,0 +1,56 @@
+{
+  "gpg": {
+    "repo": "maria-korosteleva/Garment-Pattern-Generator",
+    "commit": "6b44100aeee3105709e434364b1a90bd1dea006e",
+    "files": {
+      "LICENSE": "c75f242dd58aa0278d7d421ae82888848c9506efc0ac887da4d58b478b4d11ea",
+      "data_generation/Patterns/basic tee/jacket.json": "3d4c36fc8239cd8bbf7e721be159bd626fad03ee75dff57e8cab90f7ba508cc9",
+      "data_generation/Patterns/basic tee/jacket_hood.json": "858e0fe5a991e377b0b45e2250f53f4076fdbf18d68170346ce7defe6673e5e1",
+      "data_generation/Patterns/basic tee/jacket_hood_sleeveless.json": "f4685a317db53d79ed6371348cbb9a310f9cd6ef1b032edd43cf325be35ea197",
+      "data_generation/Patterns/basic tee/jacket_sleeveless.json": "9eb026ac45ec2595fecfc63816b8175e5a761ea42105f5327363d8fb9233e9ee",
+      "data_generation/Patterns/basic tee/tee.json": "792abafb84a22c11300a5266fcadd4bebd1c4e6b95dd1303cf8ab1993fbcadb8",
+      "data_generation/Patterns/basic tee/tee_hood.json": "4029a0c9a8ac5fd22de2ef8b66f28dd490915a7016e31b097d02e914ae52959b",
+      "data_generation/Patterns/basic tee/tee_sleeveless.json": "734c3c9b72b2351afbbf4165daa8c6b3e039073ee218d5e42222165be4370a89",
+      "data_generation/Patterns/combos/dress.json": "eb7b600ca8446dc98a0523ce01e9dfdb2aea71b1f2567b51489cbeb1738a3d48",
+      "data_generation/Patterns/combos/dress_sleeveless.json": "daf50b36de57be6bed52e55a3cc9dc33788bd92def848229a629ffdf581c43c0",
+      "data_generation/Patterns/combos/jumpsuit.json": "3ce9b133101143bffa86eac78ee7a8ac0fb8bb143185c019380eec42c6d1b321",
+      "data_generation/Patterns/combos/jumpsuit_sleeveless.json": "ba7c97a94c61b7abddd54e7d2fdc407c43db02eb1408592ea281893deccc7cb6",
+      "data_generation/Patterns/combos/wb_dress_sleeveless.json": "c03acc1148a3ef0e0e857e20512d7131defaf1c24fa31921084eedfdfff97d2e",
+      "data_generation/Patterns/combos/wb_jumpsuit_sleeveless.json": "f3a19129927d2a6da80069c700cecbfa9c671726c4cfc900ac47e5fdbc637e2e",
+      "data_generation/Patterns/pants/pants_flare.json": "49fb42368f7a2a5af93d0f4df7bc93154d5cc7182aedfe2591fea82745d2da8a",
+      "data_generation/Patterns/pants/pants_flare_TA_pose.json": "1104b2efedab47d5734f80afbb80332687fe755d52d73988b567682aa05a93e2",
+      "data_generation/Patterns/pants/pants_straight_sides.json": "0d485e2a6de775640fc35652f00628d0e452c7522b7809e96eba4d0dd367d648",
+      "data_generation/Patterns/pants/pants_straight_sides_TA_pose.json": "5614d6135d3033eb788489a47f474c5d396cd1fa6c5fdbce719725e7275cd295",
+      "data_generation/Patterns/pants/wb_pants_straight.json": "b914030ceb286fadaf2f9e8047d5cb538b159b13d682f69144c09368fe7ac2bd",
+      "data_generation/Patterns/skirts/skirt_2_panels.json": "066cbabe5070bf69699b84ce12c0eaabd1849548f5f79cc9eb931940eeae4d11",
+      "data_generation/Patterns/skirts/skirt_2_panels_smaller_front.json": "5dc66efbd988414a7037148f9375274434eb8ab6ee4c2bc4a8d7cfa38be79443",
+      "data_generation/Patterns/skirts/skirt_4_panels.json": "cde10ebb70b62e75a158f828e27d08d29612e1e10d9ce8756af9b8c8b367e8c1",
+      "data_generation/Patterns/skirts/skirt_8_panels.json": "e8b057be1f989e6d27c1aa996b6a44c905b0072660c959a750b0ad4aab29aad3",
+      "data_generation/Patterns/skirts/skirt_waistband.json": "5ba031217ecedd3cd5dacaf4c5d9db4f0b4482fa63de2ec1488720143d1e43b3"
+    }
+  },
+  "gc": {
+    "repo": "maria-korosteleva/GarmentCode",
+    "commit": "d449629979028123a5c4dc9e732a2ec19b7fce31",
+    "files": {
+      "LICENSE": "18da3e9ecad0bc2fc9ea28fb66b57913457da76b52d5236924588a64b1f2b7d3",
+      "assets/Patterns/dress_pencil_specification.json": "f9122f3806315056d13e2e409ff427b3a803e619b4dfbb6c39c073a93feea040",
+      "assets/Patterns/hoody_mean_specification.json": "44945597623bd50dc726231e7b59a6bca3f05fd9c5cdea85becd3c59fb24976f",
+      "assets/Patterns/js_mean_all_specification.json": "1e18ff13f57f7e6acddbb03846bad88860e8df2db6338e6590e360abfd317190",
+      "assets/Patterns/shirt_mean_specification.json": "048aac4e8b90ffcda38f2b928eebe6354c48a4528ed7f31a885ce38e38ccf88e"
+    }
+  },
+  "fc": {
+    "repo": "NicTanghe/FoldCraft",
+    "commit": "fcd319ad0814045b8454405ccd9299c1bb8b9462",
+    "files": {
+      "LICENSE": "01945212d3f6446f17a0e8a14c82e3317b68997157be73ac6b48ae0d11c0fbe9",
+      "examples/templates/curved-panels.json": "9a2bc839093f867a21498d784038262a1cc5359570917c139099647b21f80ec3",
+      "examples/templates/dress.json": "0c3db8cf8b58f0ee3dd2313f32328ffb2c22393473b005b732d37a7514a67a1b",
+      "examples/templates/local-ease.json": "32eabb309b7226330ceb0628fb87279fa285fa5d19c24fb02ed1a1cbabadfbc5",
+      "examples/templates/partial-chain.json": "f915d1787c7d870cf225a14519b3b5ef6e2e947b166782abc29edf0ba8a107db",
+      "examples/templates/tshirt.json": "f87e4039983e17ee28d9984d94a9ffc7bf421035295bea60b9a49bd46ac5d625",
+      "examples/templates/two-panel.json": "8dca2974aae29b398ef8c75280c6691543956af7db0b9d62804478ae1ea4bb25"
+    }
+  }
+}

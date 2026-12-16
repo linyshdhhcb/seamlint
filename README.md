@@ -25,11 +25,13 @@ Use **V** to select, **H** to pan and **0** to fit. Drag the background or zoom 
 
 The default warning threshold is 2 mm and the error threshold is 5 mm. Both are inclusive. Choose tolerances appropriate to your fabric and construction.
 
-**Input scope.** v1 reads [annotated SVG](docs/format.md) with explicit seam pairs and millimetre coordinates. It has no AI inference, PDF or DXF importer. A defect can cancel inside an unmarked interval. The tool cannot certify fit, infer fabric behavior or replace a test sew. The examples are inspection fixtures, unsuitable as production patterns.
+**Input scope.** SeamLint reads [annotated SVG](docs/format.md), selected FreeSewing exports and [supported JSON templates](docs/garments.md) with explicit stitch pairs. It has no AI inference, PDF or DXF importer. A defect can cancel inside an unmarked interval. The tool cannot certify fit, infer fabric behavior or replace a test sew. The examples are inspection fixtures, unsuitable as production patterns.
 
 **Privacy.** The site is static. Files and measurements stay in memory on your device. Language and theme preferences use browser storage. There is no account, API key, analytics or upload service.
 
 ## Open-source pattern checks
+
+Open **Import pattern** for Garment Pattern Generator, GarmentCode or FoldCraft JSON. Four examples in the file menu run offline. The [JSON audit](docs/garments.md) covers 29 garment files with 376 declared pairs, plus four geometry controls. In 824 targeted edits, all classifications matched independent geometric references. The 37 baseline flags still need construction context, particularly around waistbands. These files include research templates and simulation examples.
 
 Open the file menu for Aaron, Teagan, Sven, Penelope and Hugo. SeamLint also reads corresponding **FreeSewing 4.10.2** SVG exports with the tested default geometry. It traces selected seams, including a sleeve cap paired to multiple pieces. Set intended ease per interval in Check settings.
 
@@ -68,10 +70,10 @@ Install the browser once with `npx playwright install chromium`. On Windows the 
 `npm run build:core` emits ESM and declarations to `lib/`. The only runtime dependency of the core is `svg-path-properties`. Use the [Pattern type](src/core/index.ts) for trusted inputs. The browser adapter validates untrusted SVG separately.
 
 ```js
-import { inspect } from './lib/index.js'
+import { inspect, findings } from './lib/index.js'
 
 const readings = inspect(pattern, { warning: 2, error: 5 })
-const issues = readings.filter((row) => row.status !== 'pass')
+const issues = findings(readings)
 ```
 
 ## Contribute

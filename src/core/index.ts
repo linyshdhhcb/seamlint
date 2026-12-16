@@ -10,7 +10,13 @@ export type Piece = {
   grain?: [Point, Point]
   fold?: boolean
 }
-export type Span = { piece: string; start: number; count: number; reverse?: boolean }
+export type Span = {
+  piece: string
+  start: number
+  count: number
+  reverse?: boolean
+  range?: [number, number]
+}
 /** Sew the first span, then the additional spans in order. No layout distance is counted. */
 export type Edge = Span & { join?: Span[] }
 export function spans(edge: Edge): Span[] {
@@ -22,6 +28,9 @@ export type Seam = {
   b: Edge
   /** Intentional A minus B per interval. A single interval may span many path commands. */
   ease: number[]
+  /** Source permits unequal lengths without a numerical specification. */
+  allowEase?: boolean
+  easeConfirmed?: boolean
   /** Internal registration marks, in sewing order from the matched start. */
   marks?: { a: number[]; b: number[] }[]
   /** Expected changes in total B length for successive sizes. */
@@ -53,10 +62,17 @@ export type Reading = {
   segments?: Residual[]
   /** Cumulative residual at each internal mark, excluding the seam end. */
   offsets?: Residual[]
+  needsEaseReview?: boolean
 }
 export type Finding = Reading & { combined?: Reading }
 export function strongest(r: Finding) {
   return r.combined && Math.abs(r.combined.delta) > Math.abs(r.delta) ? r.combined : r
+}
+
+/** An explicit allowance without a target warrants review. Preserve raw severity. */
+export function severity(r: Finding): Status {
+  const status = strongest(r).status
+  return r.needsEaseReview && status === 'error' ? 'warning' : status
 }
 
 /** Group correlated flags for review without modifying the original readings. */
@@ -97,6 +113,12 @@ export function edgeParts(parts: Parts, edge: Edge): Parts {
   return edge.reverse ? list.reverse() : list
 }
 export function along(parts: Parts, edge: Edge, offset: number): Point {
+  if (edge.range) {
+    const [start, end] = edge.range
+    const span = lengthOf(parts, edge)
+    if (offset < 0 || offset > span + 1e-6) throw Error('Point outside range')
+    offset += (edge.reverse ? 1 - end : start) * (span / (end - start))
+  }
   for (const p of edgeParts(parts, edge)) {
     if (offset <= p.length + 1e-6)
       return p.getPointAtLength(
@@ -112,7 +134,13 @@ export function sum(values: number[]) {
 export function lengthOf(parts: Parts, edge: Edge) {
   if (edge.start < 0 || edge.count < 1 || edge.start + edge.count > parts.length)
     throw Error('Invalid edge range')
-  return sum(edgeParts(parts, edge).map((p) => p.length))
+  const total = sum(edgeParts(parts, edge).map((p) => p.length))
+  if (edge.range === undefined) return total
+  if (!Array.isArray(edge.range) || edge.range.length !== 2 || !edge.range.every(Number.isFinite))
+    throw Error('Invalid seam range')
+  const [a, b] = edge.range
+  if (a < 0 || b > 1 || a >= b) throw Error('Invalid seam range')
+  return total * (b - a)
 }
 /** Route distances are continuous even across separate pieces. */
 export function route(edge: Edge, partsFor: (id: string) => Parts) {
@@ -139,7 +167,7 @@ export function inspect(pattern: Pattern, limits: Limits = defaults): Reading[] 
     throw Error('Invalid tolerances')
   const readings: Reading[] = []
   const geometry = new Map(pattern.pieces.map((p) => [p.id, pattern.paths[p.id].map(measure)]))
-  pattern.seams.forEach(({ a, b, ease, marks, grade }, seam) => {
+  pattern.seams.forEach(({ a, b, ease, marks, grade, allowEase, easeConfirmed }, seam) => {
     let previous = 0
     pattern.sizes.forEach((_, size) => {
       function residual(x: number, y: number, expected: number): Residual {
@@ -165,6 +193,7 @@ export function inspect(pattern: Pattern, limits: Limits = defaults): Reading[] 
           expected,
           interval,
         }
+        if (allowEase && !easeConfirmed && rule !== 'grade') row.needsEaseReview = true
         readings.push(row)
         return row
       }

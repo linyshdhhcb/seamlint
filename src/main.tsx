@@ -19,7 +19,7 @@ import {
 } from '@hugeicons/core-free-icons'
 import { spans, inspect, findings, defaults, measure, type Reading, type Pattern } from './core'
 import { example, randomFault } from './demo'
-import { palette, serialize, maxBytes, parseSvg } from './svg'
+import { palette, serialize, maxBytes, parsePattern } from './svg'
 import { local, Icon, Button, download, repo, type Translate, keyOf } from './shared'
 import { Dialog, Settings, Guide, Lab, FileActions, type Modal } from './Dialogs'
 import { Board } from './Board'
@@ -152,7 +152,7 @@ function App() {
     setBusy(true)
     try {
       if (file.size > maxBytes) throw Error()
-      const pattern = parseSvg(await file.text())
+      const pattern = parsePattern(await file.text())
       load(pattern, file.name)
       notify(t('Pattern imported', '已导入纸样'))
     } catch {
@@ -164,7 +164,7 @@ function App() {
   }
   function save() {
     download(
-      p.source ? name.replace(/(?:-seamlint)?(?:\.svg)?$/i, '-seamlint.svg') : name,
+      p.source ? name.replace(/(?:-seamlint)?(?:\.(?:svg|json))?$/i, '-seamlint.svg') : name,
       'image/svg+xml',
       serialize(p),
     )
@@ -174,7 +174,7 @@ function App() {
     lab: t('Test lab', '测试实验室'),
     help: t('Quick guide', '快速指南'),
     settings: t('Check settings', '检查设置'),
-    import: t('Import SVG', '导入 SVG'),
+    import: t('Import pattern', '导入纸样'),
     file: t('Pattern files', '纸样文件'),
   }
   const lang = t('Switch to Chinese', 'Switch to English')
@@ -244,7 +244,7 @@ function App() {
       <input
         ref={input}
         type="file"
-        accept=".svg,image/svg+xml"
+        accept=".svg,.json,image/svg+xml,application/json"
         hidden
         onChange={(e) => {
           upload(e.target.files?.[0])
@@ -388,7 +388,7 @@ function App() {
         <i />
         mm
         <i />
-        v1.2.0
+        v1.3.0
       </footer>
       {toast && (
         <div role="status">
@@ -402,7 +402,7 @@ function App() {
             <FileActions
               t={t}
               save={save}
-              openDesign={(file, svg) => load(parseSvg(svg), file)}
+              openDesign={(file, source) => load(parsePattern(source), file)}
               upload={importDialog}
               example={(clean) =>
                 load(example(clean ? [] : undefined), clean ? 'Boxy Tee Clean.svg' : 'Boxy Tee.svg')
@@ -436,8 +436,8 @@ function App() {
             <>
               <p>
                 {t(
-                  'Choose a SeamLint SVG or a supported FreeSewing 4.10.2 export (up to 2 MB). For Aaron, Hugo, Penelope, Sven and Teagan, only selected seams in the default layout are checked. Zero ease is assumed. Files stay on this device.',
-                  '支持 SeamLint 标注 SVG 和 FreeSewing 4.10.2 的 Aaron、Hugo、Penelope、Sven、Teagan 默认版型。仅核对选定缝边，默认吃势为零。文件上限 2 MB，始终留在本机。',
+                  'Choose a SeamLint SVG, supported FreeSewing 4.10.2 SVG, GarmentCode / Garment Pattern Generator JSON, or FoldCraft v1/v2 JSON. Check planned ease in settings. Files up to 2 MB stay on this device.',
+                  '支持 SeamLint 标注 SVG、指定 FreeSewing 4.10.2 SVG、GarmentCode 和 Garment Pattern Generator 的 JSON，以及FoldCraft v1/v2 JSON。请在设置中核对预设吃势。文件上限 2 MB，始终留在本机。',
                 )}
               </p>
               {failure && (
@@ -449,7 +449,7 @@ function App() {
                 </p>
               )}
               <button className="primary" disabled={busy} onClick={() => input.current?.click()}>
-                {t('Choose SVG', '选择 SVG')}
+                {t('Choose SVG or JSON', '选择 SVG 或 JSON')}
               </button>
               <div className="buttons">
                 <button

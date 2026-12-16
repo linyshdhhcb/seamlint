@@ -5,7 +5,7 @@ import {
   SlidersHorizontalIcon,
   CheckmarkCircle02Icon,
 } from '@hugeicons/core-free-icons'
-import { strongest, type Finding, type Pattern, type Reading, type Limits } from './core'
+import { severity, strongest, type Finding, type Pattern, type Reading, type Limits } from './core'
 import {
   keyOf,
   local,
@@ -64,7 +64,7 @@ function Details({ p, r, t, total }: { p: Pattern; r: Finding; t: Translate; tot
           {mm(r.expected)}
         </span>
       </div>
-      <div className={'reading delta ' + r.status}>
+      <div className={'reading delta ' + severity(r)}>
         <b>{hasIntervals ? t('Interval deviation', '分段偏差') : t('Deviation', '偏差')}</b>
         <strong className="mono">
           {r.delta > 0 ? '+' : ''}
@@ -82,7 +82,7 @@ function Details({ p, r, t, total }: { p: Pattern; r: Finding; t: Translate; tot
         </div>
       ))}
       {total && (
-        <div className={'reading total' + (r.combined ? ' delta ' + total.status : '')}>
+        <div className={'reading total' + (r.combined ? ' delta ' + severity(total) : '')}>
           <span>{t('Full seam deviation', '缝边总长偏差')}</span>
           <strong className="mono">{format(total.delta)}</strong>
         </div>
@@ -117,10 +117,11 @@ export function Inspection({
       findings: issues.map((r) => ({
         seamIndex: r.seam,
         size: p.sizes[r.size],
-        status: strongest(r).status,
+        status: severity(r),
         rules: r.combined ? [r.combined.rule, r.rule] : [r.rule],
       })),
       flaggedSeamSizes: new Set(issues.map((r) => r.seam + '/' + r.size)).size,
+      pieces: p.pieces.map(({ id, name }) => ({ id, name })),
       comparisons: p.seams,
       limits,
       results: results.map((r) => ({
@@ -132,7 +133,7 @@ export function Inspection({
       })),
     }
     download(
-      name.replace(/\.svg$/i, '') + '-report.json',
+      name.replace(/\.(svg|json)$/i, '') + '-report.json',
       'application/json',
       JSON.stringify(data, null, 2),
     )
@@ -145,15 +146,22 @@ export function Inspection({
       </div>
       {p.source && (
         <p className="sourceNote">
-          {p.source} · {t('Selected seams only', '仅检查选定缝边')}
+          {p.source} ·{' '}
+          {p.source.endsWith(' JSON')
+            ? t('Declared stitches', '文件内声明的拼缝')
+            : t('Selected seams only', '仅检查选定缝边')}
           <br />
-          {t('Confirm planned ease in settings.', '请在设置中核对预期吃势。')}
+          {results.some((r) => r.needsEaseReview)
+            ? t(
+                'Ease permitted. Confirm the target in settings.',
+                '纸样允许吃势，请在设置中确认目标值。',
+              )
+            : t('Confirm planned ease in settings.', '请在设置中核对预期吃势。')}
         </p>
       )}
       <div className="stats">
         {(['error', 'warning', 'pass'] as const).map((s, i) => {
-          const count =
-            s === 'pass' ? clean.length : issues.filter((r) => strongest(r).status === s).length
+          const count = s === 'pass' ? clean.length : issues.filter((r) => severity(r) === s).length
           return (
             <div key={s} className={s}>
               <span>
@@ -203,11 +211,15 @@ export function Inspection({
           return (
             <article key={keyOf(r)} className={open ? 'open' : ''}>
               <button className="finding" aria-expanded={open} onClick={() => pick(r)}>
-                <span className={'number ' + strongest(r).status}>
+                <span className={'number ' + severity(r)}>
                   {passed ? <Icon i={statusIcons.pass} /> : i + 1}
                 </span>
                 <span>
-                  <strong>{title(r, t)}</strong>
+                  <strong>
+                    {r.needsEaseReview && !passed
+                      ? t('Review planned ease', '复核预期吃势')
+                      : title(r, t)}
+                  </strong>
                   <small>
                     {local(p.seams[r.seam].name, t)} <span>·</span> {t('Size ', '尺码 ')}
                     {local(p.sizes[r.size], t)}
@@ -230,7 +242,7 @@ export function Inspection({
                 />
               ) : (
                 !passed && (
-                  <span className={'compactDelta mono ' + strongest(r).status}>
+                  <span className={'compactDelta mono ' + severity(r)}>
                     {mm(Math.abs(strongest(r).delta))}
                   </span>
                 )

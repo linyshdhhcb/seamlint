@@ -1,4 +1,6 @@
 package-lock.json
+tests/fixtures/garments.json
+examples/garments/*.json
 lib
 dist
 work

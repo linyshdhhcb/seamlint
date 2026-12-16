@@ -13,7 +13,7 @@ import {
   measure,
   along,
   route,
-  strongest,
+  severity,
   type Finding,
   type Pattern,
   type Reading,
@@ -265,7 +265,7 @@ export function Board({
               i = r.size
             if (!layers.includes(i)) return null
             const on = !!active && keyOf(r) === keyOf(active)
-            const status = strongest(r).status
+            const status = severity(r)
             const color = 'var(--' + status + ')'
             const refs: [Edge, number, number[] | undefined][] =
               r.rule === 'grade'
