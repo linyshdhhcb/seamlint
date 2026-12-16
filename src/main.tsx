@@ -17,7 +17,7 @@ import {
   ScanIcon,
   Cancel01Icon,
 } from '@hugeicons/core-free-icons'
-import { spans, inspect, defaults, measure, type Reading, type Pattern } from './core'
+import { spans, inspect, findings, defaults, measure, type Reading, type Pattern } from './core'
 import { example, randomFault } from './demo'
 import { palette, serialize, maxBytes, parseSvg } from './svg'
 import { local, Icon, Button, download, repo, type Translate, keyOf } from './shared'
@@ -38,8 +38,6 @@ function preference(key: string, value?: string) {
 
 const all = (p: Pattern) => p.sizes.map((_, i) => i)
 const sample = example()
-const getIssues = (readings: Reading[]) =>
-  readings.filter((r) => r.status !== 'pass').sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
 function Mini({ d }: { d: string }) {
   const vb = useMemo(() => {
     const points = measure(d).flatMap((p) => [p.start, p.end])
@@ -69,7 +67,7 @@ function App() {
   const [name, setName] = useState('Boxy Tee.svg')
   const [limits, setLimits] = useState(defaults)
   const [results, setResults] = useState(() => inspect(sample))
-  const issues = useMemo(() => getIssues(results), [results])
+  const issues = useMemo(() => findings(results), [results])
   const [active, setActive] = useState<Reading | undefined>(issues[0])
   const [hidden, setHidden] = useState<string[]>([])
   const [layers, setLayers] = useState(all(sample))
@@ -100,7 +98,7 @@ function App() {
   function run(pattern = p, thresholds = limits, manual = false) {
     const next = inspect(pattern, thresholds)
     setResults(next)
-    setActive(getIssues(next)[0])
+    setActive(findings(next)[0])
     tab(false)
     setHidden([])
     setLayers(all(pattern))
@@ -109,8 +107,8 @@ function App() {
     if (manual) {
       notify(
         t(
-          `${next.length} checks complete · ${getIssues(next).length} issues`,
-          `已完成 ${next.length} 项检查 · ${getIssues(next).length} 个问题`,
+          `${next.length} checks complete · ${findings(next).length} issues`,
+          `已完成 ${next.length} 项检查 · ${findings(next).length} 个问题`,
         ),
       )
       if (matchMedia('(max-width: 960px)').matches) setDrawer('results')
@@ -390,7 +388,7 @@ function App() {
         <i />
         mm
         <i />
-        v1.1.0
+        v1.2.0
       </footer>
       {toast && (
         <div role="status">

@@ -9,7 +9,17 @@ import {
   ArrowExpand01Icon,
   MinimizeScreenIcon,
 } from '@hugeicons/core-free-icons'
-import { measure, along, route, type Pattern, type Reading, type Point, type Edge } from './core'
+import {
+  measure,
+  along,
+  route,
+  strongest,
+  type Finding,
+  type Pattern,
+  type Reading,
+  type Point,
+  type Edge,
+} from './core'
 import { Button, local, keyOf, type Translate } from './shared'
 import { palette } from './svg'
 
@@ -17,7 +27,7 @@ type BoardProps = {
   p: Pattern
   t: Translate
   active?: Reading
-  issues: Reading[]
+  issues: Finding[]
   pick: (r: Reading) => void
   hidden: string[]
   layers: number[]
@@ -255,7 +265,8 @@ export function Board({
               i = r.size
             if (!layers.includes(i)) return null
             const on = !!active && keyOf(r) === keyOf(active)
-            const color = 'var(--' + r.status + ')'
+            const status = strongest(r).status
+            const color = 'var(--' + status + ')'
             const refs: [Edge, number, number[] | undefined][] =
               r.rule === 'grade'
                 ? [
@@ -281,15 +292,17 @@ export function Board({
                   {
                     pts,
                     mark: pts[
-                      r.rule === 'balance'
-                        ? r.interval === 0
-                          ? 40
-                          : 0
-                        : r.rule === 'grade'
-                          ? 31
-                          : m
-                            ? 12
-                            : 20
+                      r.combined
+                        ? 20
+                        : r.rule === 'balance'
+                          ? r.interval === 0
+                            ? 40
+                            : 0
+                          : r.rule === 'grade'
+                            ? 31
+                            : m
+                              ? 12
+                              : 20
                     ],
                   },
                 ]
@@ -308,7 +321,7 @@ export function Board({
                 className="trace"
                 onClick={() => pick(r)}
                 style={{
-                  color: r.status === 'warning' ? '#d77a06' : r.status === 'error' ? '#e23e51' : color,
+                  color: status === 'warning' ? '#d77a06' : status === 'error' ? '#e23e51' : color,
                 }}
               >
                 {traces.map(({ pts, mark }, j) => (
@@ -344,7 +357,7 @@ export function Board({
                   {on && <circle r="17" fill="currentColor" opacity=".18" />}
                   <circle r="11.5" fill="currentColor" stroke="var(--surface)" strokeWidth="2" />
                   <text y="4" fill="white" fontSize="12" fontWeight="700">
-                    {r.status === 'pass' ? '✓' : k + 1}
+                    {status === 'pass' ? '✓' : k + 1}
                   </text>
                 </g>
               </g>

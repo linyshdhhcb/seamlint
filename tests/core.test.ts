@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { measure, inspect, along, intervals, defaults } from '../src/core'
+import { measure, inspect, findings, strongest, along, intervals, defaults } from '../src/core'
 import { example, evaluate } from '../src/demo'
 
 test('five sizes and designed sleeve ease pass', () => {
@@ -45,6 +45,50 @@ test('multiple notches report the worst interval after signed ease', () => {
   expect(row).toMatchObject({ interval: 1, expected: -1, delta: 6, status: 'error' })
   seam.marks[0].b = [50]
   expect(() => inspect(p)).toThrow('Unpaired notches')
+})
+
+test('a single final excess keeps both measurements and the more severe status', () => {
+  const p = example([])
+  const seam = p.seams[0]
+  seam.ease = [-1, -4.5]
+  const rows = inspect(p)
+  const review = findings([...rows].reverse())
+  expect(review).toHaveLength(5)
+  expect(review[0]).toMatchObject({
+    rule: 'balance',
+    delta: 4.5,
+    offsets: [{ delta: 1, status: 'pass' }],
+    combined: { delta: 5.5, status: 'error' },
+  })
+  expect(strongest(review[0]).status).toBe('error')
+  expect(rows.filter((r) => r.status !== 'pass')).toHaveLength(10)
+  expect(findings(inspect(p, { warning: 1, error: 5 }))).toHaveLength(10)
+  seam.ease = [1, -5]
+  expect(strongest(findings(inspect(p))[0]).status).toBe('error')
+})
+
+test('cumulative offsets, extra interval failures, cancellations and grade remain visible', () => {
+  const p = example([])
+  const s = p.seams[0]
+  s.marks = p.sizes.map(() => ({ a: [50, 150], b: [50, 150] }))
+  s.ease = [-1, -1, -4]
+  const rows = inspect(p)
+  expect(rows[1].offsets).toEqual([
+    { delta: 1, status: 'pass' },
+    { delta: 2, status: 'warning' },
+  ])
+  expect(findings(rows)).toHaveLength(10)
+  s.ease = [1, -2, -4]
+  expect(findings(inspect(p))).toHaveLength(10)
+  s.ease = [1, -1, -4]
+  s.grade = [0, 6, 6, 6]
+  const review = findings(inspect(p))
+  expect(review).toHaveLength(6)
+  expect(review[0].rule).toBe('grade')
+  const shifted = findings(inspect(example([{ rule: 'balance', size: 1, mm: 8 }])))
+  expect(shifted).toHaveLength(1)
+  expect(shifted[0].combined).toBeUndefined()
+  expect(shifted[0].segments?.map((s) => s.delta)).toEqual([8, -8])
 })
 
 test('seeded injection matrix includes true negatives', () => {

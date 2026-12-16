@@ -47,8 +47,12 @@ The optional top-level `source` string identifies inspection extracts. Keep the 
 
 ## Reporting
 
-The engine computes arc lengths with svg-path-properties. It reports full length, the worst absolute interval residual (first on ties), and optionally the B-side grading step. Every check uses `delta = a - b - expected`. A grading result uses current and previous B lengths in the two measurement fields. The JSON index `interval` is zero-based, or −1 for a whole edge. The UI counts from 1. Classification uses absolute residuals rounded to six decimal places to suppress numerical noise. Display values round to tenths of a millimetre. Defaults are 2 mm for warnings and 5 mm for errors, inclusive.
+The engine computes arc lengths with svg-path-properties. It reports full length, the worst absolute interval residual (first on ties), and optionally the B-side grading step. Every check uses `delta = a - b - expected`. A grading result uses current and previous B lengths in the two measurement fields. The JSON index `interval` is zero-based, or −1 for a whole edge. The UI counts from 1. Classification uses absolute residuals rounded to six decimal places to suppress numerical noise. Display values round to tenths of a millimetre, with hundredths for grouped details and notch offsets. Defaults are 2 mm for warnings and 5 mm for errors, inclusive.
 
 The JSON report includes the comparison definitions, the seam index for each result and `flaggedSeamSizes`, which counts each affected seam and size once even if both rules flag it.
+
+The `results` array keeps every check. Each balance reading includes `segments` with all signed interval residuals and `offsets` with the cumulative residual at each internal notch after planned ease. Each entry contains `delta` and `status`. Offsets help explain interval checks and do not add checks.
+
+`rawFlagCount` counts failed checks. The `findings` array lists the seam index, size, severity and contributing rules for each displayed issue. A failed total and a failed final interval share one finding only when they have the same sign, every earlier segment passes and all internal offsets pass. Severity follows the larger absolute residual. Grade checks stay separate. The core exports `findings(inspect(pattern))` for a single pattern, with the interval as the primary reading, the optional full reading in `combined` and `strongest(finding)` for display severity.
 
 A pass validates the supplied relationships only. Errors within a single unmarked interval can still cancel. Add registration marks where local matching matters. The sample neckband check compares its long edges. It does not predict stretch or neck fit.

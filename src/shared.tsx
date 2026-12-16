@@ -1,7 +1,7 @@
 import { HugeiconsIcon } from '@hugeicons/react'
 import { AlertCircleIcon, Alert02Icon, CheckmarkCircle02Icon } from '@hugeicons/core-free-icons'
 import type { ComponentProps, ReactNode } from 'react'
-import { spans, type Reading, type Pattern } from './core'
+import { spans, type Finding, type Reading, type Pattern } from './core'
 
 export type Translate = (en: string, zh: string) => string
 const cn: Record<string, string> = {
@@ -43,11 +43,12 @@ export function Button({
   )
 }
 export const keyOf = (r: Reading) => [r.seam, r.size, r.rule].join('-')
-export function title(r: Reading, t: Translate) {
+export function title(r: Finding, t: Translate) {
+  if (r.combined) return t('Length after notch', '对位点后缝长')
   return r.rule === 'grade'
     ? t('Grading step', '放码增量')
     : r.rule === 'balance'
-      ? t('Notch alignment', '对位点匹配')
+      ? t('Interval length', '分段缝长')
       : t('Seam length', '缝长匹配')
 }
 export function mm(n: number) {

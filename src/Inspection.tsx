@@ -5,7 +5,7 @@ import {
   SlidersHorizontalIcon,
   CheckmarkCircle02Icon,
 } from '@hugeicons/core-free-icons'
-import type { Pattern, Reading, Limits } from './core'
+import { strongest, type Finding, type Pattern, type Reading, type Limits } from './core'
 import {
   keyOf,
   local,
@@ -24,7 +24,7 @@ type Props = {
   name: string
   t: Translate
   active?: Reading
-  issues: Reading[]
+  issues: Finding[]
   pick: (r: Reading) => void
   results: Reading[]
   limits: Limits
@@ -32,7 +32,9 @@ type Props = {
   passed: boolean
   tab: (pass: boolean) => void
 }
-function Details({ p, r, t, total }: { p: Pattern; r: Reading; t: Translate; total?: Reading }) {
+function Details({ p, r, t, total }: { p: Pattern; r: Finding; t: Translate; total?: Reading }) {
+  const precise = (v: number) => (Math.abs(v) < 0.005 ? '0.00' : v.toFixed(2)) + ' mm'
+  const format = r.combined ? precise : mm
   const labels = pair(p, r).map((id, i) =>
     r.rule === 'grade'
       ? p.sizes[r.size - i]
@@ -52,7 +54,7 @@ function Details({ p, r, t, total }: { p: Pattern; r: Reading; t: Translate; tot
       {labels.map((name, i) => (
         <div className="reading" key={i}>
           <span>{name}</span>
-          <span className="mono">{mm(i === 0 ? r.a : r.b)}</span>
+          <span className="mono">{format(i === 0 ? r.a : r.b)}</span>
         </div>
       ))}
       <div className="reading">
@@ -63,16 +65,26 @@ function Details({ p, r, t, total }: { p: Pattern; r: Reading; t: Translate; tot
         </span>
       </div>
       <div className={'reading delta ' + r.status}>
-        <b>{t('Deviation', '偏差')}</b>
+        <b>{hasIntervals ? t('Interval deviation', '分段偏差') : t('Deviation', '偏差')}</b>
         <strong className="mono">
           {r.delta > 0 ? '+' : ''}
-          {mm(r.delta)}
+          {format(r.delta)}
         </strong>
       </div>
+      {r.offsets?.map(({ delta }, i) => (
+        <div className="reading offset" key={i}>
+          <span>
+            {r.offsets!.length === 1
+              ? t('Notch offset', '对位点偏移')
+              : t('Offset at notch ' + (i + 1), '对位点 ' + (i + 1) + ' 偏移')}
+          </span>
+          <span className="mono">{precise(delta)}</span>
+        </div>
+      ))}
       {total && (
-        <div className="reading total">
+        <div className={'reading total' + (r.combined ? ' delta ' + total.status : '')}>
           <span>{t('Full seam deviation', '缝边总长偏差')}</span>
-          <span className="mono">{mm(total.delta)}</span>
+          <strong className="mono">{format(total.delta)}</strong>
         </div>
       )}
     </div>
@@ -93,13 +105,21 @@ export function Inspection({
   tab,
 }: Props) {
   const clean = results.filter((r) => r.status === 'pass')
-  const rows = passed ? clean : issues
+  const rawFlagCount = results.length - clean.length
+  const rows: Finding[] = passed ? clean : issues
   function report() {
     const data = {
       version: 1,
       unit: 'mm',
       file: name,
       source: p.source,
+      rawFlagCount,
+      findings: issues.map((r) => ({
+        seamIndex: r.seam,
+        size: p.sizes[r.size],
+        status: strongest(r).status,
+        rules: r.combined ? [r.combined.rule, r.rule] : [r.rule],
+      })),
       flaggedSeamSizes: new Set(issues.map((r) => r.seam + '/' + r.size)).size,
       comparisons: p.seams,
       limits,
@@ -132,7 +152,8 @@ export function Inspection({
       )}
       <div className="stats">
         {(['error', 'warning', 'pass'] as const).map((s, i) => {
-          const count = results.filter((r) => r.status === s).length
+          const count =
+            s === 'pass' ? clean.length : issues.filter((r) => strongest(r).status === s).length
           return (
             <div key={s} className={s}>
               <span>
@@ -152,6 +173,14 @@ export function Inspection({
           )
         })}
       </div>
+      {rawFlagCount > issues.length && (
+        <p className="sourceNote">
+          {t(
+            `${rawFlagCount} flags grouped into ${issues.length} issues`,
+            `${rawFlagCount} 项超限，合并为 ${issues.length} 个问题`,
+          )}
+        </p>
+      )}
       <div className="tabs">
         <button aria-pressed={!passed} onClick={() => tab(false)}>
           {t('Issues', '问题')}
@@ -174,7 +203,7 @@ export function Inspection({
           return (
             <article key={keyOf(r)} className={open ? 'open' : ''}>
               <button className="finding" aria-expanded={open} onClick={() => pick(r)}>
-                <span className={'number ' + r.status}>
+                <span className={'number ' + strongest(r).status}>
                   {passed ? <Icon i={statusIcons.pass} /> : i + 1}
                 </span>
                 <span>
@@ -201,7 +230,9 @@ export function Inspection({
                 />
               ) : (
                 !passed && (
-                  <span className={'compactDelta mono ' + r.status}>{mm(Math.abs(r.delta))}</span>
+                  <span className={'compactDelta mono ' + strongest(r).status}>
+                    {mm(Math.abs(strongest(r).delta))}
+                  </span>
                 )
               )}
             </article>

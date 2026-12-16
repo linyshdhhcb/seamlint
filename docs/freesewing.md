@@ -1,8 +1,8 @@
-# FreeSewing field test · SeamLint 1.1
+# FreeSewing field test · SeamLint 1.2
 
 [Open the app](https://linyshdhhcb.github.io/seamlint/) · [190 measurements in CSV](freesewing.csv) · [Example SVGs](../examples/freesewing) · [中文摘要](../README.zh-CN.md#开源纸样实测)
 
-Open the file menu and select **Hugo** to inspect the raglan seams. Open **Teagan → Passed → Notch alignment** to see how one sleeve cap matches both bodice pieces. The example files are inspection excerpts. Use the [upstream editor](https://freesewing.eu/editor/) to draft garments for cutting.
+Open the file menu and select **Hugo** to inspect the raglan seams. Open **Teagan → Passed → Interval length** to see how one sleeve cap matches both bodice pieces. The example files are inspection excerpts. Use the [upstream editor](https://freesewing.eu/editor/) to draft garments for cutting.
 
 ## What was measured
 
@@ -18,7 +18,7 @@ Each link goes to the relevant sewing instructions. Counts cover ten drafts per 
 | [Hugo](https://freesewing.eu/docs/designs/hugo/instructions/)         | Sides, sleeve seam, front and back raglan lengths and notches    |     60 |      40 |               6.16 mm |
 | [Penelope](https://freesewing.eu/docs/designs/penelope/instructions/) | Side from hem fold to waist, excluding vent and hem turn-up      |     10 |       0 |               1.40 mm |
 
-**Hugo deserves review.** At 2 mm warning and 5 mm error thresholds, 150 checks passed, 28 warned and 12 reached the error threshold. All 40 flags came from 20 seam pairs. Each pair triggered both length and interval rules. On the sleeve the front raglan was 2.10–4.06 mm longer and the back was 4.58–6.16 mm longer. The worst interval was always the second, from the notch towards the underarm. For Hugo38 the back lengths were 342.89 and 348.27 mm. The matching marks are the single front notch and double back notch. The shoulder marker belongs to a different segment.
+**[Detailed Hugo investigation](hugo.md#findings).** The interface groups the 40 flags into 14 warnings and 6 errors. The CSV preserves individual readings. At 2 mm warning and 5 mm error thresholds, 150 checks passed, 28 warned and 12 reached the error threshold. All 40 flags came from 20 seam pairs. Each pair triggered both length and interval rules. On the sleeve the front raglan was 2.10–4.06 mm longer and the back was 4.58–6.16 mm longer. The worst interval was always the second, from the notch towards the underarm. For Hugo38 the back lengths were 342.89 and 348.27 mm. The matching marks are the single front notch and double back notch. The shoulder marker belongs to a different segment.
 
 **Interpretation.** FreeSewing SVG does not declare how much ease the designer intended per interval. The test uses zero planned difference for all pairs. In particular Sven's instructions discuss sleeve ease. Confirm construction intent before changing any pattern. Use **Check settings → Planned ease by interval** for a documented difference, with the first side minus the second in mm. This test cannot estimate false positives, accuracy on all patterns, or whether the garment fits.
 
@@ -26,7 +26,7 @@ Each link goes to the relevant sewing instructions. Counts cover ten drafts per 
 
 - Chromium's native SVG length API recomputed 150 whole-edge differences on the original coordinates. The maximum disagreement with the checker was below 0.001 mm on our run. Both calculations use the same chosen seam associations. This comparison checks the geometry, not the designer's intent. The CSV leaves the browser column empty for local intervals.
 - On 50 separate copies we moved the front side seam's hem endpoint down by 9 mm. All 50 became side seam errors. Other checks retained their previous deviations.
-- On 20 additional Teagan and Sven copies we moved the first front notch 8 mm along the curve using the browser's own path API. All 20 triggered the interval rule while the total lengths remained identical. The 70 controls test sensitivity at these specific magnitudes only.
+- On 20 additional Teagan and Sven copies we moved the first front notch 8 mm along the curve using the browser's own path API. All 20 triggered the interval rule while the total lengths remained identical. - On 10 Hugo copies we shifted the front notch by 8 mm. All 10 produced a separate interval finding alongside the original front length finding. The back stayed grouped. The 80 controls test sensitivity at these specific magnitudes only.
 
 ## Import boundaries
 

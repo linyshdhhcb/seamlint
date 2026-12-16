@@ -38,6 +38,7 @@ export type Pattern = {
 }
 export type Rule = 'length' | 'balance' | 'grade'
 export type Status = 'error' | 'warning' | 'pass'
+export type Residual = { delta: number; status: Status }
 export type Reading = {
   rule: Rule
   status: Status
@@ -48,6 +49,42 @@ export type Reading = {
   expected: number
   delta: number
   interval: number
+  /** Balance only. Signed residuals after planned ease, in sewing order. */
+  segments?: Residual[]
+  /** Cumulative residual at each internal mark, excluding the seam end. */
+  offsets?: Residual[]
+}
+export type Finding = Reading & { combined?: Reading }
+export function strongest(r: Finding) {
+  return r.combined && Math.abs(r.combined.delta) > Math.abs(r.delta) ? r.combined : r
+}
+
+/** Group correlated flags for review without modifying the original readings. */
+export function findings(readings: Reading[]): Finding[] {
+  const flagged = readings.filter((r) => r.status !== 'pass')
+  const key = (r: Reading) => r.seam + '/' + r.size
+  const totals = new Map(flagged.filter((r) => r.rule === 'length').map((r) => [key(r), r]))
+  const issues: Finding[] = []
+  for (const r of flagged) {
+    if (r.rule === 'length') continue
+    const total = totals.get(key(r))
+    if (
+      r.rule === 'balance' &&
+      total &&
+      Math.sign(total.delta) === Math.sign(r.delta) &&
+      r.segments &&
+      r.interval === r.segments.length - 1 &&
+      r.segments.slice(0, -1).every((s) => s.status === 'pass') &&
+      r.offsets?.length &&
+      r.offsets.every((o) => o.status === 'pass')
+    ) {
+      issues.push({ ...r, combined: total })
+      totals.delete(key(r))
+    } else issues.push(r)
+  }
+  return issues
+    .concat([...totals.values()])
+    .sort((a, b) => Math.abs(strongest(b).delta) - Math.abs(strongest(a).delta))
 }
 export type Limits = { warning: number; error: number }
 export const defaults: Limits = { warning: 2, error: 5 }
@@ -105,7 +142,7 @@ export function inspect(pattern: Pattern, limits: Limits = defaults): Reading[] 
   pattern.seams.forEach(({ a, b, ease, marks, grade }, seam) => {
     let previous = 0
     pattern.sizes.forEach((_, size) => {
-      function record(rule: Rule, x: number, y: number, expected: number, interval = -1) {
+      function residual(x: number, y: number, expected: number): Residual {
         const raw = Math.round((x - y - expected) * 1e6) / 1e6
         const delta = raw === 0 ? 0 : raw
         if (!Number.isFinite(delta)) throw Error('Invalid measurement')
@@ -115,7 +152,21 @@ export function inspect(pattern: Pattern, limits: Limits = defaults): Reading[] 
             : Math.abs(delta) >= limits.warning
               ? 'warning'
               : 'pass'
-        readings.push({ rule, status, seam, size, a: x, b: y, expected, delta, interval })
+        return { delta, status }
+      }
+      function record(rule: Rule, x: number, y: number, expected: number, interval = -1) {
+        const row: Reading = {
+          rule,
+          ...residual(x, y, expected),
+          seam,
+          size,
+          a: x,
+          b: y,
+          expected,
+          interval,
+        }
+        readings.push(row)
+        return row
       }
       const getParts = (id: string) => geometry.get(id)![size]
       const left = route(a, getParts).total
@@ -125,9 +176,18 @@ export function inspect(pattern: Pattern, limits: Limits = defaults): Reading[] 
         const x = intervals(left, marks[size].a)
         const y = intervals(right, marks[size].b)
         if (x.length !== ease.length || y.length !== ease.length) throw Error('Unpaired notches')
-        const residual = x.map((v, i) => Math.abs(v - y[i] - ease[i]))
-        const worst = residual.reduce((best, v, i) => (v > residual[best] + 1e-6 ? i : best), 0)
-        record('balance', x[worst], y[worst], ease[worst], worst)
+        const segments = x.map((v, i) => residual(v, y[i], ease[i]))
+        const worst = segments.reduce(
+          (best, s, i) => (Math.abs(s.delta) > Math.abs(segments[best].delta) ? i : best),
+          0,
+        )
+        const row = record('balance', x[worst], y[worst], ease[worst], worst)
+        row.segments = segments
+        let planned = 0
+        row.offsets = marks[size].a.map((v, i) => {
+          planned += ease[i]
+          return residual(v, marks[size].b[i], planned)
+        })
       } else if (ease.length !== 1) throw Error('Missing notches')
       if (size && grade) record('grade', right, previous, grade[size - 1])
       previous = right

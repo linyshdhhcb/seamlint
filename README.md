@@ -20,7 +20,7 @@ Use **V** to select, **H** to pan and **0** to fit. Drag the background or zoom 
 | Rule            | Measurement                                                                    |
 | --------------- | ------------------------------------------------------------------------------ |
 | Seam length     | Signed difference of two oriented stitch lines minus planned ease              |
-| Notch alignment | Largest absolute interval mismatch after per-interval ease, retaining the sign |
+| Interval length | Largest absolute interval mismatch after per-interval ease, retaining the sign |
 | Grading step    | Change in the second edge from the previous size minus its declared increment  |
 
 The default warning threshold is 2 mm and the error threshold is 5 mm. Both are inclusive. Choose tolerances appropriate to your fabric and construction.
@@ -33,7 +33,7 @@ The default warning threshold is 2 mm and the error threshold is 5 mm. Both are 
 
 Open the file menu for Aaron, Teagan, Sven, Penelope and Hugo. SeamLint also reads corresponding **FreeSewing 4.10.2** SVG exports with the tested default geometry. It traces selected seams, including a sleeve cap paired to multiple pieces. Set intended ease per interval in Check settings.
 
-The [audit of 50 drafts](docs/freesewing.md) recorded 190 checks. Twenty Hugo raglan pairs exceeded the default threshold with zero planned ease. These require review against the construction intent. The checker also caught all 50 controlled side edits and 20 notch shifts. See the [measurement CSV](docs/freesewing.csv) for individual results.
+The [audit of 50 drafts](docs/freesewing.md) recorded 190 checks. Twenty Hugo raglan pairs exceeded the default threshold with zero planned ease. [Independent integration and solver experiments](docs/hugo.md#findings) confirmed the differences. SeamLint groups 40 flags into 20 findings and shows the offset at each notch. Confirm intended ease before altering a pattern. All 50 controlled side edits and 30 notch shifts were detected. See the [measurement CSV](docs/freesewing.csv) for individual results.
 
 ## Reproduce the benchmark
 

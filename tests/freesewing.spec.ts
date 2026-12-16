@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { DOMParser as XmlReader } from '@xmldom/xmldom'
 import { readFreeSewing } from '../src/freesewing'
-import { inspect } from '../src/core'
+import { inspect, findings } from '../src/core'
 
 function read(xml: string) {
   const doc = new XmlReader().parseFromString(xml, 'image/svg+xml')
@@ -74,7 +74,7 @@ function controls({ id, source }: { id: string; source: string }) {
   const changed = serialize()
   outline('front').setAttribute('d', original)
   let shifted = ''
-  if (name === 'teagan' || name === 'sven') {
+  if (name === 'teagan' || name === 'sven' || name === 'hugo') {
     // Slide a real registration mark, holding every outline fixed.
     const line = curve('front', 2, name === 'sven' ? 3 : 2)
     const mark = Array.from(group('front').querySelectorAll('use')).find(
@@ -113,6 +113,8 @@ test('50 FreeSewing drafts, native lengths and controlled edits', async ({ page 
     flagged = 0,
     sideHits = 0,
     notchHits = 0,
+    errors = 0,
+    warnings = 0,
     maxDiff = 0
   for (const id of Object.keys(files).sort()) {
     const source = files[id]
@@ -122,7 +124,19 @@ test('50 FreeSewing drafts, native lengths and controlled edits', async ({ page 
       .locator('input[type=file]')
       .setInputFiles({ name: id + '.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(source) })
     await expect(page.locator('.file')).toContainText(id + '.svg')
-    await expect(page.locator('article')).toHaveCount(base.filter((r) => r.status !== 'pass').length)
+    const issues = findings(base)
+    const hugo = id.startsWith('Hugo')
+    await expect(page.locator('article')).toHaveCount(hugo ? 2 : 0)
+    expect(issues).toHaveLength(hugo ? 2 : 0)
+    for (const r of issues) {
+      expect(r.interval).toBe(1)
+      expect(r.combined?.rule).toBe('length')
+      expect(r.offsets).toHaveLength(1)
+      expect(Math.abs(r.offsets![0].delta)).toBeLessThan(0.12)
+      expect(r.delta + r.offsets![0].delta).toBeCloseTo(r.combined!.delta, 5)
+      if (r.status === 'error') errors++
+      else warnings++
+    }
     const { reference, changed, shifted } = await page.evaluate(controls, { id, source })
     const lengths = base.filter((r) => r.rule === 'length')
     expect(lengths).toHaveLength(reference.length)
@@ -157,18 +171,32 @@ test('50 FreeSewing drafts, native lengths and controlled edits', async ({ page 
     sideHits++
     if (shifted) {
       const edit = inspect(read(shifted))
-      expect(edit.slice(0, -1)).toEqual(base.slice(0, -1))
-      expect(edit.at(-1)).toMatchObject({ rule: 'balance', status: 'error' })
+      const index = hugo ? 3 : base.length - 1
+      expect(edit.filter((_, i) => i !== index)).toEqual(base.filter((_, i) => i !== index))
+      expect(edit[index]).toMatchObject({ rule: 'balance', status: 'error' })
+      expect(Math.abs(edit[index].offsets![0].delta - base[index].offsets![0].delta)).toBeCloseTo(8, 1)
+      if (hugo) {
+        const review = findings(edit)
+        expect(review).toHaveLength(3)
+        expect(
+          review
+            .filter((r) => r.seam === 2)
+            .map((r) => r.rule)
+            .sort(),
+        ).toEqual(['balance', 'length'])
+      }
       notchHits++
     }
   }
   console.log({ checks, flagged, sideHits, notchHits, maxDiff })
   expect(maxDiff).toBeLessThan(0.05)
-  expect({ checks, flagged, sideHits, notchHits }).toEqual({
+  expect({ checks, flagged, sideHits, notchHits, errors, warnings }).toEqual({
     checks: 190,
     flagged: 40,
     sideHits: 50,
-    notchHits: 20,
+    notchHits: 30,
+    errors: 6,
+    warnings: 14,
   })
   if (process.env.SAVE_AUDIT) writeFileSync('docs/freesewing.csv', rows.join('\n') + '\n')
   // Chromium's last decimals can vary by platform. Freeze the checker columns only.
@@ -191,11 +219,17 @@ test('a documented ease value persists in reports without changing geometry', as
   // Test a hypothetical spec, not a recommendation for this design.
   await page.getByLabel('Interval 2').fill('-5')
   await page.getByText('Apply & run').click()
-  await expect(page.locator('article')).toHaveCount(2)
+  await expect(page.locator('article')).toHaveCount(1)
   const report = page.waitForEvent('download')
   await page.getByText('Export report').click()
   const data = JSON.parse(readFileSync(await (await report).path(), 'utf8'))
   expect(data.flaggedSeamSizes).toBe(1)
+  expect(data.rawFlagCount).toBe(2)
+  expect(data.findings).toMatchObject([
+    { seamIndex: 2, rules: ['length', 'balance'], status: 'warning' },
+  ])
+  expect(data.results).toHaveLength(6)
+  expect(data.results[3].offsets[0].status).toBe('pass')
   expect(data.comparisons[3].ease).toEqual([0, -5])
   expect(data.results[4].delta).toBeCloseTo(-0.387, 2)
 })
@@ -207,7 +241,13 @@ test('examples are selectable, compound intervals render and survive saving', as
     await page.getByRole('button', { name, exact: true }).click()
     await expect(page.locator('.file')).toContainText(name)
     await expect(page.locator('.piece')).toHaveCount(['Aaron', 'Penelope'].includes(name) ? 2 : 3)
-    await expect(page.locator('article')).toHaveCount(name === 'Hugo' ? 4 : 0)
+    await expect(page.locator('article')).toHaveCount(name === 'Hugo' ? 2 : 0)
+    if (name === 'Hugo') {
+      await expect(page.getByText('4 flags grouped into 2 issues')).toBeVisible()
+      await expect(page.locator('.trace')).toHaveCount(2)
+      await expect(page.locator('.details .offset')).toContainText('0.00 mm')
+      await expect(page.locator('.details .total')).toContainText('-5.39 mm')
+    }
   }
   await page.locator('.tabs button').last().click()
   await page.locator('article').last().locator('button').click()

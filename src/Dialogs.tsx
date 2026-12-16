@@ -302,8 +302,8 @@ export function Guide({ t }: { t: Translate }) {
       </p>
       <p>
         {t(
-          'Seam length compares full curves. Notch alignment checks the worst interval between registration marks even when totals match. Grading compares the second edge against its previous size.',
-          '缝长匹配比较完整曲线。对位检查会找出偏差最大的区间，即使总长相同。放码检查比较第二条缝边与上一尺码的长度变化。',
+          'Seam length compares full curves. Interval length checks the worst segment even when totals match. When only the final segment and the total fail in the same direction and all marks align within tolerance, one issue shows both values. Grading compares the second edge against its previous size.',
+          '缝长匹配比较完整曲线。分段缝长检查会找出偏差最大的区间，即使总长相同。当总长和末段同向超限、其余各段及对位点偏差均在容差内时，两项合并展示。放码检查比较第二条缝边与上一尺码的长度变化。',
         )}
       </p>
       <p>
