@@ -9,7 +9,7 @@ For home-print tiles, verify scale first and choose **Auto-join pages**. Review 
 1. Choose the page and, where available, one size layer. Magnify the page to separate nearby lines. Blue strokes are candidates, including some guides and test squares.
 2. Verify a known length first. Select a side of the test square as A. If its reported length differs from the stated length, expand **PDF scale** and enter the intended millimetres. Calibration rescales every page uniformly. Reset the selection before choosing seams.
 3. Select the two stitching lines in the diagram or by number. Selecting a third line replaces B. Both selections survive page changes. If orange dashed lines appear, you can accept the proposed pair after checking both endpoints, size and allowance against the instructions.
-4. Choose **Check lengths**. The two lengths are displayed to 0.01 mm. Actual accuracy depends on the source and tracing method. Adjust planned ease if needed and save a text report or editable measurement JSON. These files contain measurements, not the original document. Returning to line selection discards unsaved edits to the measurement sheet.
+4. Choose **Check lengths**. The two lengths are displayed to 0.01 mm. Actual accuracy depends on the source and tracing method. Adjust planned ease if needed and save a text report or editable measurement JSON. These files contain measurements only. Returning to line selection keeps the last sheet for the same ordered pair and calibration. Checking another pair starts a new sheet. Save before resetting the selection, closing the dialog or loading a new file.
 
 ## What is detected
 

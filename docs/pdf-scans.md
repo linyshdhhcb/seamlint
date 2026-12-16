@@ -8,7 +8,7 @@
 2. For a tiled PDF choose **Auto-join pages**. Check the original page numbers, excluded pages and the lines crossing each boundary. Turn off **Show detected lines** to inspect the underlying image. Keep the original PDF for printing.
 3. Confirm a known dimension. Select a test-square side as A, expand **PDF scale**, enter its stated length in millimetres and choose **Calibrate**. This applies one factor to the entire file. Check both axes and more than one page. If the scales disagree, stop and remeasure on paper.
 4. Select two blue stitching lines, confirm the scale and endpoints, then choose **Check lengths**. Set the planned ease on the comparison sheet. Check the instructions for seam allowance and fold lines. The program cannot determine which edges must be sewn together from pixels alone.
-5. Treat results as estimates. A small warning can come from the scan, line width or the chosen endpoints. When the seam is missing, broken, or traced along the cut edge, use **Enter lengths instead**. A single pair checks total length. Compare notch intervals separately.
+5. Treat results as estimates. The scan warning stays with text reports and editable JSON sheets, even after renaming or reopening the sheet. A small warning can come from the scan, line width or the chosen endpoints. When the seam is missing, broken, or traced along the cut edge, use **Enter lengths instead**. A single pair checks total length. Compare notch intervals separately.
 
 ### What the browser does
 
@@ -28,6 +28,10 @@ These are third-party sources, linked here for local testing. Save each under th
 | sc21.pdf · 184403e36806  | [Chelly Wood doll dress](https://chellywood.com/wp-content/uploads/2025/01/Sindy-Ice-Skater-Dress-A4-Paper-Long-Sleeved-1970s-Dress-with-Mini-Skirt.pdf)               | Mixed image and vector PDF. Five candidate outlines on page 2. The front and back bodice side lines (#3 and #8) measured 40.39 and 40.19 mm before calibration. The selected difference was 0.20 mm.            |
 | cape.pdf · 733a16252b8b  | [Simply Sewing issue 9, part 1](https://simplysewingmag.com/wp-content/uploads/2026/04/Simply-Sewing-Patterns-issue-9-part-1-6fb1ed9.pdf)                              | Publisher tiles sharing a raster mask. Pages 2–16 joined in five columns. Visual review found six pieces, one key and one test square. The printed 100 mm reference measured 99.48–99.66 mm before calibration. |
 | vest.pdf · 64c1814a9e05  | [Hearty Sol vest](https://heartysol.net/wp-content/uploads/2021/04/Vest-Pattern.pdf)                                                                                   | Separate images with size marks and inconsistent positioning. No verified join. Use the original instructions and measure manually.                                                                             |
+
+### Comparing browsers
+
+The same page can render slightly differently across browsers. On page 2 of sc21.pdf, Chrome 159 measured 40.39 and 40.19 mm. Chromium 160 measured 40.39 and 40.28 mm. Both found five outlines. The 0.09 mm shift is smaller than one preview pixel (about 0.124 mm on this A4 page). The regression test bounds both readings and their difference to within one pixel of the reference and checks the arithmetic separately. This measures repeatability on this example. It cannot establish physical accuracy.
 
 ### Controlled retiling
 

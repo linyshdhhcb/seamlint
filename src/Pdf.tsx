@@ -57,7 +57,12 @@ export function Pdf({
   const [picked, choose] = useState<Pick[]>([])
   const [hover, highlight] = useState<number>()
   const [sheet, edit] = useState<Sheet>()
+  const draft = useRef<{ key: string; sheet: Sheet } | null>(null)
   const [factor, calibrate] = useState(1)
+  const pairKey = JSON.stringify([
+    factor,
+    ...picked.map((p) => [p.page, p.scan, p.line.layer, p.line.id]),
+  ])
   const [reference, setReference] = useState('')
   const [ready, painted] = useState(false)
   const preview = useRef<HTMLDivElement>(null)
@@ -193,20 +198,13 @@ export function Pdf({
         <button
           className="link"
           onClick={() => {
+            draft.current = { key: pairKey, sheet }
             painted(false)
             edit(undefined)
           }}
         >
           {t('Reselect PDF lines', '返回 PDF 重新选线')}
         </button>
-        {picked.some((p) => p.scan) && (
-          <p className="tileInfo">
-            {t(
-              'Scan estimate only. Recheck small differences on paper before adjusting a pattern.',
-              '扫描估算值。微小差异可能来自线宽或扫描变形，修改纸样前请用原件复量。',
-            )}
-          </p>
-        )}
         <Manual fromPdf {...{ sheet, t, limits }} update={edit} />
       </>
     )
@@ -341,7 +339,9 @@ export function Pdf({
             {t('Layer', '图层')}{' '}
             <select
               value={layer}
+              disabled={!!progress}
               onChange={(e) => {
+                if (e.target.value === layer) return
                 painted(false)
                 filter(e.target.value)
                 highlight(undefined)
@@ -628,6 +628,7 @@ export function Pdf({
               i={RefreshIcon}
               disabled={!picked.length}
               onClick={() => {
+                draft.current = null
                 confirmScale(false)
                 choose([])
               }}
@@ -636,11 +637,15 @@ export function Pdf({
               className="primary"
               disabled={picked.length !== 2 || !!progress || (estimate && !confirmed)}
               onClick={() => {
+                if (draft.current?.key === pairKey) {
+                  edit(draft.current.sheet)
+                  return
+                }
                 edit({
                   unit: 'mm',
+                  ...(estimate ? { scan: true } : {}),
                   name: (
-                    (estimate ? t('[Scan estimate] ', '[扫描估算] ') : '') +
-                    file.name +
+                    (file.name.length > 25 ? file.name.slice(0, 24) + '…' : file.name) +
                     ' · ' +
                     picked
                       .map(
@@ -657,6 +662,14 @@ export function Pdf({
               <Icon i={ArrowRight02Icon} />
             </button>
           </div>
+          {draft.current?.key === pairKey && (
+            <p>
+              {t(
+                'Check lengths reopens your edits. Reset selection to start over.',
+                '检查缝长会恢复刚才的修改。点重选可重新开始。',
+              )}
+            </p>
+          )}
           <details>
             <summary>
               {t('PDF scale', '纸样比例')} · {display(factor * 100)}%

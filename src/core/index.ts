@@ -58,6 +58,8 @@ export type Reading = {
   expected: number
   delta: number
   interval: number
+  /** Balance compares the distance from the seam start to this notch. */
+  cumulative?: true
   /** Balance only. Signed residuals after planned ease, in sewing order. */
   segments?: Residual[]
   /** Cumulative residual at each internal mark, excluding the seam end. */
@@ -180,7 +182,7 @@ export function compareLengths(
     Math.abs(delta) >= limits.error ? 'error' : Math.abs(delta) >= limits.warning ? 'warning' : 'pass'
   return { delta, status }
 }
-/** Each pair gets a length check, a worst-interval check if marked, and optional grading. */
+/** Keep one balance reading per marked pair, including accumulated drift. */
 export function inspect(pattern: Pattern, limits: Limits = defaults): Reading[] {
   validateLimits(limits)
   const readings: Reading[] = []
@@ -217,13 +219,27 @@ export function inspect(pattern: Pattern, limits: Limits = defaults): Reading[] 
           (best, s, i) => (Math.abs(s.delta) > Math.abs(segments[best].delta) ? i : best),
           0,
         )
-        const row = record('balance', x[worst], y[worst], ease[worst], worst)
-        row.segments = segments
         let planned = 0
-        row.offsets = marks[size].a.map((v, i) => {
+        let notch = -1,
+          target = 0,
+          peak = Math.abs(segments[worst].delta)
+        const offsets = marks[size].a.map((v, i) => {
           planned += ease[i]
-          return residual(v, marks[size].b[i], planned)
+          const offset = residual(v, marks[size].b[i], planned)
+          if (offset.status !== 'pass' && Math.abs(offset.delta) > peak) {
+            notch = i
+            peak = Math.abs(offset.delta)
+            target = planned
+          }
+          return offset
         })
+        const row =
+          notch < 0
+            ? record('balance', x[worst], y[worst], ease[worst], worst)
+            : record('balance', marks[size].a[notch], marks[size].b[notch], target, notch)
+        if (notch >= 0) row.cumulative = true
+        row.segments = segments
+        row.offsets = offsets
       } else if (ease.length !== 1) throw Error('Missing notches')
       if (size && grade) record('grade', right, previous, grade[size - 1])
       previous = right

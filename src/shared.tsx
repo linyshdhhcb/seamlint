@@ -44,6 +44,7 @@ export function Button({
 }
 export const keyOf = (r: Reading) => [r.seam, r.size, r.rule].join('-')
 export function title(r: Finding, t: Translate) {
+  if (r.cumulative) return t('Notch alignment', '剪口位置')
   if (r.combined) return t('Length after notch', '对位点后缝长')
   return r.rule === 'grade'
     ? t('Grading step', '放码增量')

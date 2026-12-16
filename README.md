@@ -31,13 +31,15 @@ Use **V** to select, **H** to pan and **0** to fit. Drag the background or zoom 
 
 ## What it checks
 
-| Rule            | Measurement                                                                    |
-| --------------- | ------------------------------------------------------------------------------ |
-| Seam length     | Signed difference of two oriented stitch lines minus planned ease              |
-| Interval length | Largest absolute interval mismatch after per-interval ease, retaining the sign |
-| Grading step    | Change in the second edge from the previous size minus its declared increment  |
+| Rule          | Measurement                                                                    |
+| ------------- | ------------------------------------------------------------------------------ |
+| Seam length   | Signed difference of two oriented stitch lines minus planned ease              |
+| Notch balance | Checks each interval and the distance from the start to each notch, after ease |
+| Grading step  | Change in the second edge from the previous size minus its declared increment  |
 
 The default warning threshold is 2 mm and the error threshold is 5 mm. Both are inclusive. Choose tolerances appropriate to your fabric and construction.
+
+For example, compare four 50 mm sections with 51.5, 51.5, 48.5 and 48.5 mm. Both edges total 200 mm. Each section differs by only 1.5 mm, but the second notch is 3 mm out. Enter one row per section or supply matching notches in an annotated SVG to catch this.
 
 **Input scope.** In addition to measuring PDF lines, SeamLint reads [annotated SVG](docs/format.md), selected FreeSewing exports and [supported JSON templates](docs/garments.md) with explicit stitch pairs. It has no AI inference or DXF importer. A defect can cancel inside an unmarked interval. The tool cannot certify fit, infer fabric behavior or replace a test sew. The examples are inspection fixtures, unsuitable as production patterns.
 
@@ -73,11 +75,12 @@ npm run dev
 | Command            | Purpose                                                                              |
 | ------------------ | ------------------------------------------------------------------------------------ |
 | `npm run check`    | Check formatting, run Vitest, type-check, build the app and emit the standalone core |
+| `npm run build`    | Build the site in `dist/` and a single offline file at `work/SeamLint.html`          |
 | `npm run test:e2e` | Exercise the production build in Chromium after `npm run build`                      |
 | `npm run format`   | Apply Prettier                                                                       |
 | `npm run preview`  | Serve the static build locally                                                       |
 
-Install the browser once with `npx playwright install chromium`. On Windows the tests default to installed Chrome. Set `BUNDLED_CHROMIUM=1` to use Playwright's Chromium there too. GitHub Actions checks pull requests and deploys successful main builds to Pages.
+Install the browser once with `npx playwright install chromium`. On Windows the tests default to installed Chrome. Set `BUNDLED_CHROMIUM=1` to use Playwright's browsers there. For a cross-browser run, install Firefox and WebKit with `npx playwright install firefox webkit` and run `npm run test:e2e -- --browser all --workers=2`. GitHub Actions tests Chromium, Firefox and WebKit on pull requests and before deploying main to Pages.
 
 ### Use the engine without React
 

@@ -40,7 +40,7 @@ async function open(page: Page) {
   const file = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Import pattern', exact: true }).click()
   await (await file).setFiles({ name: 'my.pattern.PDF', mimeType: 'application/pdf', buffer: pattern() })
-  await expect(page.locator('.pdfTarget')).toHaveCount(4)
+  await expect(page.locator('.pdfTarget')).toHaveCount(4, { timeout: 15000 })
 }
 test('PDF curve, corners, clipping, actual line click, and size discrepancy', async ({ page }) => {
   await open(page)
@@ -104,4 +104,53 @@ test('combine overlapping sheets, measure recovered sides once and return to a s
   await expect(page.locator('.pdfOutline')).toHaveCount(0)
   await page.getByRole('button', { name: 'Joined view' }).click()
   await expect(page.locator('.pdfTarget')).toHaveCount(4)
+})
+
+test('return to the same PDF comparison without losing edits, then select a different pair', async ({
+  page,
+}) => {
+  await open(page)
+  const select = page.locator('.pdfLines')
+  const check = page.getByText('Check lengths', { exact: true })
+  await select.selectOption('0')
+  await select.selectOption('1')
+  await check.click()
+  await page.getByLabel('Seam name').fill('Right sleeve')
+  await page.getByLabel('Ease 1').fill('-6')
+  await page.getByRole('button', { name: 'cm', exact: true }).click()
+  await page.getByText('Add section').click()
+  await page.getByLabel('Edge A 2').fill('9.3')
+  await page.getByText('Reselect PDF lines').click()
+  await check.click()
+  await expect(page.getByLabel('Seam name')).toHaveValue('Right sleeve')
+  await expect(page.getByLabel('Ease 1')).toHaveValue('-0.6')
+  await expect(page.getByLabel('Edge A 2')).toHaveValue('9.3')
+  await page.getByText('Reselect PDF lines').click()
+  await select.selectOption('2')
+  await check.click()
+  await expect(page.getByLabel('Ease 1')).toHaveValue('0')
+  await expect(page.getByLabel('Edge A 2')).toHaveCount(0)
+  await expect(page.locator('.manualResult')).toContainText('B 60 mm')
+})
+
+test('dropping a different PDF into a joined view starts a fresh document', async ({ page }) => {
+  await page.goto('/')
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'tiled.pdf', mimeType: 'application/pdf', buffer: pattern(true) })
+  await page.getByText('Auto-join pages').click()
+  await expect(page.locator('.tileMap')).toBeVisible()
+  await page.locator('.pdfLines').selectOption('1')
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  const dataTransfer = await page.evaluateHandle((source) => {
+    const d = new DataTransfer()
+    d.items.add(new File([source], 'new.pdf', { type: 'application/pdf' }))
+    return d
+  }, pattern().toString())
+  await page.locator('dialog section').dispatchEvent('drop', { dataTransfer })
+  await expect(page.locator('.pdfBar')).toContainText('new.pdf', { timeout: 15000 })
+  await expect(page.locator('.pdfBar')).toContainText('1×')
+  await expect(page.locator('.tileMap')).toHaveCount(0)
+  await expect(page.locator('.pdfPick strong')).toHaveCount(0)
+  await expect(page.locator('.pdfLines')).toContainText('106.00 mm')
 })

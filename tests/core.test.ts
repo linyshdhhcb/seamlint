@@ -24,6 +24,24 @@ test('negative deviations and inclusive thresholds', () => {
   expect(inspect(p, { warning: 5, error: 6 }).some((r) => r.status === 'warning')).toBe(true)
   expect(() => inspect(p, { warning: 3, error: 3 })).toThrow()
 })
+test('cumulative notch drift can reach the warning limit with all intervals passing', () => {
+  const p = example([])
+  const seam = p.seams[0]
+  seam.ease = [-2, 1, 1, 0]
+  seam.marks = p.sizes.map(() => ({ a: [47, 97, 149], b: [50, 100, 150] }))
+  const row = inspect(p).find((r) => r.rule === 'balance')!
+  expect(row).toMatchObject({
+    cumulative: true,
+    interval: 1,
+    a: 97,
+    b: 100,
+    expected: -1,
+    delta: -2,
+    status: 'warning',
+  })
+  expect(row.segments?.map((s) => s.delta)).toEqual([-1, -1, 1, 1])
+  expect(inspect(p, { warning: 2.1, error: 5 }).every((r) => r.status === 'pass')).toBe(true)
+})
 test('compound edges can be traversed backwards', () => {
   const parts = measure('M0 0 L0 20 L10 20 Z')
   const edge = { piece: 'a', start: 0, count: 2, reverse: true }

@@ -67,6 +67,15 @@ function Explanation({
         )}
       </p>
     )
+  if (r.cumulative)
+    return (
+      <p>
+        {t(
+          `The difference builds up to ${diff} at notch ${r.interval + 1} after ease. Measure from the same starting end on both pieces.`,
+          `扣除预留差后，到第 ${r.interval + 1} 个剪口时已累计错开 ${diff}。请在两片上从对应的起点复量到此处。`,
+        )}
+      </p>
+    )
   const offset = r.offsets?.[0]
   if (r.offsets?.length === 1 && offset && offset.status !== 'pass' && total?.status === 'pass') {
     const shift = mm(Math.abs(offset.delta))
@@ -135,7 +144,9 @@ function Details({
     r.rule === 'grade'
       ? t('Expected size increment', '预期放码增量')
       : hasIntervals
-        ? t('Notch interval', '对位区间') + ' ' + (r.interval + 1)
+        ? (r.cumulative ? t('Start to notch', '起点至剪口') : t('Notch interval', '对位区间')) +
+          ' ' +
+          (r.interval + 1)
         : t('Expected difference', '预期长度差')
   return (
     <>
@@ -165,7 +176,13 @@ function Details({
           </span>
         </div>
         <div className={'reading delta ' + severity(r)}>
-          <b>{hasIntervals ? t('Interval deviation', '分段偏差') : t('Deviation', '偏差')}</b>
+          <b>
+            {r.cumulative
+              ? t('Notch offset', '累计偏移')
+              : hasIntervals
+                ? t('Interval deviation', '分段偏差')
+                : t('Deviation', '偏差')}
+          </b>
           <strong className="mono">
             {r.delta > 0 ? '+' : ''}
             {format(r.delta)}
@@ -215,8 +232,11 @@ export function Inspection({
       const { a, b, expected, delta } = r
       const size = (i: number) => local(p.sizes[i], t)
       const sizes = r.rule === 'grade' ? size(r.size - 1) + ' → ' + size(r.size) : size(r.size)
-      const section =
-        r.rule === 'balance' ? t(' · Section ', ' · 第 ') + (r.interval + 1) + t('', ' 段') : ''
+      const section = r.cumulative
+        ? t(' · Start to notch ', ' · 起点至剪口 ') + (r.interval + 1)
+        : r.rule === 'balance'
+          ? t(' · Section ', ' · 第 ') + (r.interval + 1) + t('', ' 段')
+          : ''
       const length = (n: number) => Number(n.toFixed(3)) + ' mm'
       const diff = length(Math.abs(delta))
       const comparison =

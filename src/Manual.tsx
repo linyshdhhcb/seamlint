@@ -70,12 +70,18 @@ export function Manual({
   update: (v: Sheet) => void
   limits: Limits
 }) {
-  const { rows, unit, name } = sheet
+  const { rows, unit, name, scan } = sheet
+  const uncertainty = t(
+    'Scan estimate only. Recheck small differences on paper before adjusting a pattern.',
+    '扫描估算值。微小差异可能来自线宽或扫描变形，修改纸样前请用原件复量。',
+  )
   const last = useRef<HTMLInputElement>(null)
   const result = useRef<HTMLDivElement>(null)
   const edit = (rows: Row[]) => update({ ...sheet, rows })
   const labels = { a: t('Edge A', '边 A'), b: t('Edge B', '边 B'), ease: t('Ease', '预留差') }
-  const { parts, total, worst, peak, status } = measure(rows, unit, limits)
+  const { parts, total, worst, peak, status, offsets, notch } = measure(rows, unit, limits)
+  const drift = offsets[notch]
+  const notchName = (i: number) => t('Start to notch ' + (i + 1), '起点至第 ' + (i + 1) + ' 个剪口')
   const convertible = canConvert(rows, unit)
   const empty = rows.length === 1 && !rows[0].a && !rows[0].b && rows[0].ease === '0'
   const headline =
@@ -122,6 +128,9 @@ export function Manual({
     total && peak
       ? [
           ...(total.status === 'pass' ? [] : [t('Overall, ', '总长方面，') + describe(total)]),
+          ...(drift && drift.status !== 'pass' && Math.abs(drift.delta) > Math.abs(peak.delta)
+            ? [notchName(notch) + t(' — ', '，') + describe(drift)]
+            : []),
           ...(parts.length > 1 && peak.status !== 'pass'
             ? parts
                 .flatMap((part, i) =>
@@ -157,11 +166,13 @@ export function Manual({
       'text/plain;charset=utf-8',
       [
         'SeamLint · ' + (name.trim() || t('Seam measurements', '缝长测量单')),
+        ...(scan ? [uncertainty] : []),
         headline,
         ...notes,
         '',
         t('All values in mm. Delta = A − B − planned ease.', '以下均为毫米。偏差 = A − B − 预留差。'),
         ...parts.map((p, i) => line(partName(i), p!)),
+        ...offsets.map((p, i) => line(notchName(i), p)),
         line(t('Total', '总长'), total),
         limitsText,
       ].join('\r\n'),
@@ -170,6 +181,7 @@ export function Manual({
 
   return (
     <div className="manual">
+      {scan && <p className="tileInfo">{uncertainty}</p>}
       {fromPdf ? (
         <p>
           {t(
@@ -277,7 +289,7 @@ export function Manual({
             {t('Try T-shirt values', '填入 T 恤示例')}
           </button>
         ) : (
-          <button onClick={() => update({ rows: [blank()], name: '', unit })}>
+          <button onClick={() => update({ ...sheet, rows: [blank()], name: '' })}>
             {t('Clear', '清空')}
           </button>
         )}
@@ -314,6 +326,11 @@ export function Manual({
                   '最大分段偏差在第 ' + (worst + 1) + ' 段',
                 )}{' '}
                 <b>{signed(peak.delta)} mm</b>
+              </div>
+            )}
+            {offsets.length > 1 && drift && (
+              <div>
+                {notchName(notch)} <b className={drift.status}>{signed(drift.delta)} mm</b>
               </div>
             )}
             <p>{notes.join(t(' ', ''))}</p>
@@ -354,11 +371,14 @@ export function Manual({
               JSON.stringify(
                 {
                   kind: 'seamlint-measurements',
+                  scan,
                   name,
                   inputUnit: unit,
                   unit: 'mm',
                   limits,
                   sections: parts,
+                  offsets,
+                  status,
                   total,
                 },
                 null,

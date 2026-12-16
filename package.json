@@ -1,10 +1,10 @@
 {
   "name": "seamlint",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Local, geometric sewing pattern checks",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
     "test": "vitest run",
     "preview": "vite preview",
     "test:e2e": "playwright test",

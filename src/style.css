@@ -765,6 +765,45 @@ nav,
   left: 50%;
   transform: translateX(-50%);
 }
+.board.compact .zoom {
+  inset: auto 6px 6px auto;
+  transform: none;
+  flex-direction: column;
+  gap: 0;
+}
+.board.compact .zoom i {
+  display: none;
+}
+.board.compact .wideBtn {
+  top: 6px;
+  right: 6px;
+}
+.board.compact .tools {
+  flex-direction: column;
+  left: 26px;
+  top: 26px;
+}
+.board.compact .tools i {
+  height: 1px;
+  width: 22px;
+}
+@media (max-height: 390px) {
+  .board.compact .wideBtn {
+    inset: auto auto 6px 26px;
+  }
+}
+@media (max-height: 520px) and (min-width: 961px) {
+  aside.right {
+    overflow-y: auto;
+  }
+  .right .checks {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+  .right .export {
+    flex-shrink: 0;
+  }
+}
 dialog {
   max-width: min(435px, 94vw);
   padding: 0;

@@ -24,6 +24,7 @@ import { Button, local, keyOf, type Translate } from './shared'
 import { palette } from './svg'
 
 type BoardProps = {
+  fit: number
   p: Pattern
   t: Translate
   active?: Reading
@@ -55,6 +56,7 @@ function ruler(horizontal: boolean, offset: number, scale: number, size: number)
   )
 }
 export function Board({
+  fit,
   p,
   t,
   active,
@@ -74,7 +76,12 @@ export function Board({
   const [zoom, setZoom] = useState(1)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   const drag = useRef<Point | null>(null)
-  const scale = Math.max(0.0001, Math.min((area.w - 40) / p.width, (area.h - 100) / p.height)) * zoom
+  const compact = area.h < 350 && area.w > 420
+  const scale =
+    Math.max(
+      0.0001,
+      Math.min((area.w - (compact ? 140 : 40)) / p.width, (area.h - (compact ? 42 : 128)) / p.height),
+    ) * zoom
   const x = (area.w - p.width * scale) / 2 + offset.x,
     y = (area.h - p.height * scale) / 2 + offset.y
   const geometry = useMemo(
@@ -87,6 +94,7 @@ export function Board({
     setZoom(1)
     setOffset({ x: 0, y: 0 })
   }
+  useEffect(reset, [fit])
   function magnify(factor: number, dx = 0, dy = 0) {
     const z = Math.max(0.35, Math.min(8, zoom * factor))
     setZoom(z)
@@ -114,10 +122,11 @@ export function Board({
   const pos = (edge: Edge, i: number, distance: number) => along(geometry[edge.piece][i], edge, distance)
   const visible = (edge: Edge, i: number) => layers.includes(i) && !hidden.includes(edge.piece)
   const overlay = [...issues]
+  const badges: Point[] = []
   if (active?.status === 'pass') overlay.push(active)
   const spacing = 20 * scale * 2 ** Math.ceil(Math.log2(12 / (20 * scale)))
   return (
-    <main className="board" aria-label={t('Pattern canvas', '纸样画布')}>
+    <main className={'board' + (compact ? ' compact' : '')} aria-label={t('Pattern canvas', '纸样画布')}>
       {ruler(true, x, scale, area.w)}
       {ruler(false, y, scale, area.h)}
       <span className="origin">mm</span>
@@ -279,7 +288,7 @@ export function Board({
                   ]
             const traces = refs.flatMap(([e, j, m]) => {
               const { sections, total } = route(e, (id) => geometry[id][j])
-              const start = r.interval > 0 ? m![r.interval - 1] : 0
+              const start = r.interval > 0 && !r.cumulative ? m![r.interval - 1] : 0
               const end = r.interval >= 0 ? (m![r.interval] ?? total) : total
               return sections.flatMap(({ span, from, to }) => {
                 const lo = Math.max(start, from),
@@ -291,30 +300,60 @@ export function Board({
                 return [
                   {
                     pts,
+                    atNotch: r.cumulative && hi === end,
                     mark: pts[
-                      r.combined
-                        ? 20
-                        : r.rule === 'balance'
-                          ? r.interval === 0
-                            ? 40
-                            : 0
-                          : r.rule === 'grade'
-                            ? 31
-                            : m
-                              ? 12
-                              : 20
+                      r.cumulative
+                        ? 40
+                        : r.combined
+                          ? 20
+                          : r.rule === 'balance'
+                            ? r.interval === 0
+                              ? 40
+                              : 0
+                            : r.rule === 'grade'
+                              ? 31
+                              : m
+                                ? 12
+                                : 20
                     ],
                   },
                 ]
               })
             })
             if (!traces.length) return null
-            const q = traces[0].mark
-            const dx =
-                (r.rule === 'length'
+            const q = (traces.find((trace) => trace.atNotch) ?? traces[0]).mark
+            const preferredX =
+                r.rule === 'length'
                   ? 0
-                  : (q.x < p.width / 2 ? 1 : -1) * Math.min(34, p.width * scale * 0.045)) / scale,
-              dy = (r.rule === 'length' ? -28 : 0) / scale
+                  : (q.x < p.width / 2 ? 1 : -1) * Math.min(34, p.width * scale * 0.045),
+              preferredY = r.rule === 'length' ? -28 : 0
+            // Keep nearby issue numbers individually clickable at fit scale.
+            let dx = preferredX,
+              dy = preferredY
+            const px = q.x * scale,
+              py = q.y * scale
+            if (overlay.length <= 100) {
+              for (let n = 0; n < 25; n++) {
+                const angle = (n * Math.PI) / 4
+                const radius = Math.ceil(n / 8) * 28
+                const u = preferredX + radius * Math.cos(angle),
+                  v = preferredY + radius * Math.sin(angle)
+                if (
+                  px + x + u < 13 ||
+                  px + x + u > area.w - 13 ||
+                  py + y + v < 13 ||
+                  py + y + v > area.h - 13
+                )
+                  continue
+                if (badges.some((b) => Math.hypot(b.x - px - u, b.y - py - v) < 26)) continue
+                dx = u
+                dy = v
+                break
+              }
+              badges.push({ x: px + dx, y: py + dy })
+            }
+            dx /= scale
+            dy /= scale
             return (
               <g
                 key={keyOf(r)}

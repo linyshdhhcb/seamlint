@@ -340,7 +340,7 @@ export function Start({ t, learn, begin, home, upload, guide, manual, open, resu
               </div>
               <button className="byHand" onClick={manual}>
                 <Icon i={RulerIcon} size={17} />
-                {t('Paper or scan? Enter lengths by hand', '纸质纸样或扫描件？手动输入缝长')}
+                {t('Enter lengths by hand', '手动输入缝长')}
                 <Icon i={ArrowRight02Icon} size={16} />
               </button>
             </>

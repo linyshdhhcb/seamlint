@@ -4,7 +4,7 @@ export const blank = () => ({ a: '', b: '', ease: '0' })
 export const columns = ['a', 'b', 'ease'] as const
 export type Row = ReturnType<typeof blank>
 export type Unit = 'cm' | 'mm'
-export type Sheet = { rows: Row[]; unit: Unit; name: string }
+export type Sheet = { rows: Row[]; unit: Unit; name: string; scan?: boolean }
 export const emptySheet = (): Sheet => ({ rows: [blank()], unit: 'mm', name: '' })
 export const maxRows = 64
 export const display = (n: number) => String(Number(n.toFixed(6)))
@@ -75,6 +75,7 @@ export function readSaved(text: string): Sheet | 'report' | undefined {
   return {
     unit,
     rows,
+    ...(data.scan === true ? { scan: true } : {}),
     name: typeof data.name === 'string' ? data.name.replace(/[\r\n]/g, ' ').slice(0, 60) : '',
   }
 }
@@ -104,7 +105,26 @@ export function measure(rows: Row[], unit: Unit, limits: Limits) {
     0,
   )
   const peak = parts[worst]
+  let a = 0,
+    b = 0,
+    ease = 0
+  const offsets = total
+    ? validParts.slice(0, -1).map((part) => {
+        a += part.a
+        b += part.b
+        ease += part.expected
+        return check(a, b, ease)
+      })
+    : []
+  const notch = offsets.reduce(
+    (best, p, i) => (Math.abs(p.delta) > Math.abs(offsets[best].delta) ? i : best),
+    0,
+  )
   const status =
-    total && peak ? (Math.abs(total.delta) >= Math.abs(peak.delta) ? total : peak).status : null
-  return { parts, total, worst, peak, status }
+    total && peak
+      ? [total, peak, ...offsets].reduce((largest, p) =>
+          Math.abs(p.delta) > Math.abs(largest.delta) ? p : largest,
+        ).status
+      : null
+  return { parts, total, worst, peak, status, offsets, notch }
 }

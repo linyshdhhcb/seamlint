@@ -18,6 +18,19 @@ describe('measurement sheets', () => {
     expect(result.total?.delta).toBe(-3)
     expect(measure([...mm, blank()], 'mm', defaults).total).toBeNull()
   })
+  it('checks cumulative notch positions after signed ease, only for complete sheets', () => {
+    const rows = [47, 50, 52, 51].map((a, i) => ({
+      a: String(a),
+      b: '50',
+      ease: String([-2, 1, 1, 0][i]),
+    }))
+    const result = measure(rows, 'mm', defaults)
+    expect(result.total?.status).toBe('pass')
+    expect(result.parts.every((p) => p?.status === 'pass')).toBe(true)
+    expect(result.offsets.map((p) => p.delta)).toEqual([-1, -2, -1])
+    expect(result).toMatchObject({ status: 'warning', notch: 1 })
+    expect(measure([...rows, blank()], 'mm', defaults)).toMatchObject({ status: null, offsets: [] })
+  })
   it('reads older sheets without trusting their verdict or thresholds', () => {
     const data = readSaved(
       JSON.stringify({

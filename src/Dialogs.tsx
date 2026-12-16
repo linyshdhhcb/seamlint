@@ -143,7 +143,8 @@ export function Settings({
   pattern: Pattern
   save: (l: Limits, p: Pattern) => void
 }) {
-  const [values, setValues] = useState(limits)
+  const fields = (l: Limits) => ({ warning: String(l.warning), error: String(l.error) })
+  const [values, setValues] = useState(() => fields(limits))
   const [seamIndex, chooseSeam] = useState(0)
   const [ease, setEase] = useState(() => pattern.seams.map((s) => s.ease.map(String)))
   const [confirmed, confirmEase] = useState(() => pattern.seams.map((s) => !!s.easeConfirmed))
@@ -151,20 +152,29 @@ export function Settings({
   const invalidEase = ease.some((row) =>
     row.some((value) => !value || !Number.isFinite(+value) || Math.abs(+value) > 100000),
   )
-  const valid = values.warning > 0 && values.warning < values.error
+  const warning = Number(values.warning),
+    error = Number(values.error)
+  const valid =
+    warning >= 0.1 &&
+    warning < error &&
+    error <= 999 &&
+    [warning, error].every((n) => Number.isInteger(n * 10))
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault()
         if (valid && !invalidEase)
-          save(values, {
-            ...pattern,
-            seams: pattern.seams.map((s, i) => ({
-              ...s,
-              ease: ease[i].map(Number),
-              ...(s.allowEase ? { easeConfirmed: confirmed[i] } : {}),
-            })),
-          })
+          save(
+            { warning, error },
+            {
+              ...pattern,
+              seams: pattern.seams.map((s, i) => ({
+                ...s,
+                ease: ease[i].map(Number),
+                ...(s.allowEase ? { easeConfirmed: confirmed[i] } : {}),
+              })),
+            },
+          )
       }}
     >
       <p>
@@ -182,8 +192,8 @@ export function Settings({
             max={999}
             step={0.1}
             required
-            value={values[k] || ''}
-            onChange={(e) => setValues({ ...values, [k]: Number(e.target.value) })}
+            value={values[k]}
+            onChange={(e) => setValues({ ...values, [k]: e.target.value })}
           />
         </label>
       ))}
@@ -249,11 +259,14 @@ export function Settings({
       )}
       {!valid && (
         <p className="error">
-          {t('Set a positive warning below the error threshold.', '警告阈值必须大于零且低于错误阈值。')}
+          {t(
+            'Use 0.1–999 mm in steps of 0.1. Warning must be below error.',
+            '请输入 0.1 至 999 毫米，最多一位小数。警告阈值须低于错误阈值。',
+          )}
         </p>
       )}
       <div className="buttons">
-        <button type="button" onClick={() => setValues(defaults)}>
+        <button type="button" onClick={() => setValues(fields(defaults))}>
           {t('Reset thresholds', '重置阈值')}
         </button>
         <button className="primary" disabled={!valid || invalidEase}>
@@ -266,9 +279,19 @@ export function Settings({
 export function Lab({ t, limits, inject }: { t: Translate; limits: Limits; inject: () => void }) {
   const [score, setScore] = useState<ReturnType<typeof evaluate>>()
   const [busy, setBusy] = useState(false)
+  const current = useRef<Worker | null>(null)
+  useEffect(() => () => current.current?.terminate(), [])
   function run() {
     setBusy(true)
-    const worker = new Worker(new URL('./benchmark.worker.ts', import.meta.url), { type: 'module' })
+    let worker: Worker
+    try {
+      worker = new Worker(new URL('./benchmark.worker.ts', import.meta.url), { type: 'module' })
+      current.current = worker
+    } catch {
+      setScore(evaluate(limits))
+      setBusy(false)
+      return
+    }
     worker.onmessage = (e) => {
       setScore(e.data)
       setBusy(false)

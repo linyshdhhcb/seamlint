@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
+import { pathToFileURL } from 'node:url'
 
 // Original grayscale scans. The two 160 mm sheets overlap by 30 mm.
 // A sloping edge and internal tick make registration unambiguous.
@@ -66,11 +68,41 @@ function pdf(tiled: boolean) {
     '\n%%EOF\n'
   return { name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from(text, 'latin1') }
 }
+test('offline release opens a scan, checks the chosen lines and runs the lab without a server', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(60000)
+  const requests: string[] = []
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  context.on('request', (r) => {
+    if (/^https?:/.test(r.url())) requests.push(r.url())
+  })
+  await context.setOffline(true)
+  await page.goto(pathToFileURL('work/SeamLint.html').href)
+  await page.locator('input[type=file]').setInputFiles(pdf(false))
+  await expect(page.locator('.pdfTarget')).toHaveCount(8, { timeout: 20000 })
+  const select = page.locator('.pdfLines')
+  await select.selectOption('0')
+  await select.selectOption('4')
+  await page.locator('.scanConfirm input').check()
+  await page.getByText('Check lengths', { exact: true }).click()
+  await expect(page.locator('.manualResult')).toContainText('Check the full seam')
+  await page.keyboard.press('Escape')
+  await page.getByText('Open workspace', { exact: true }).click()
+  await page.getByText('Test lab', { exact: true }).click()
+  await page.getByText('Run benchmark', { exact: true }).click()
+  await expect(page.locator('.scores')).toContainText('TP 90', { timeout: 15000 })
+  expect(requests).toEqual([])
+  expect(errors).toEqual([])
+})
+
 test('trace and calibrate an image PDF, confirm before comparing lengths', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 820 })
   await page.goto('/')
   await page.locator('input[type=file]').setInputFiles(pdf(false))
-  await expect(page.locator('.pdfOutline')).toHaveCount(2)
+  await expect(page.locator('.pdfOutline')).toHaveCount(2, { timeout: 15000 })
   await expect(page.locator('.pdfTarget')).toHaveCount(8)
   await page.getByLabel('Show detected lines').uncheck()
   await expect(page.locator('.pdfTarget').first()).toBeHidden()
@@ -92,10 +124,24 @@ test('trace and calibrate an image PDF, confirm before comparing lengths', async
   await check.click()
   await expect(page.getByText(/Scan estimate only/)).toBeVisible()
   await expect(page.locator('.manualResult')).toContainText('mm')
+  await page.getByLabel('Seam name').fill('Sleeve')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save results' }).click()
+  const buffer = readFileSync(await (await download).path())
+  await page.keyboard.press('Escape')
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'sleeve.json', mimeType: 'application/json', buffer })
+  await expect(page.getByText(/Scan estimate only/)).toBeVisible()
+  await expect(page.getByLabel('Seam name')).toHaveValue('Sleeve')
+  const text = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save readable summary' }).click()
+  expect(readFileSync(await (await text).path(), 'utf8')).toContain('Scan estimate only')
 })
 test('align independent image pages and measure a recovered trapezoid once', async ({ page }) => {
   await page.goto('/')
   await page.locator('input[type=file]').setInputFiles(pdf(true))
+  await expect(page.getByText('Auto-join pages')).toBeEnabled({ timeout: 15000 })
   await expect(page.locator('.pdfOutline')).toHaveCount(0)
   await page.getByText('Auto-join pages').click()
   await expect(page.locator('.tileMap rect')).toHaveCount(2)

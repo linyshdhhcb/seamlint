@@ -91,6 +91,7 @@ function App() {
   }, [])
   const [sheet, update] = useState(emptySheet)
   const [pdfFile, setPdfFile] = useState<File>()
+  const [pdfRevision, replacePdf] = useState(0)
   const [opened, setOpened] = useState(false)
   const [zh, setZh] = useState(() => (preference('lang') ?? navigator.language).startsWith('zh'))
   const [dark, setDark] = useState(() => preference('theme') === 'dark')
@@ -120,6 +121,14 @@ function App() {
   const list = useRef<HTMLDivElement>(null)
   const close = () => show(undefined)
   useEffect(() => {
+    if (!drawer || dialog) return
+    function dismiss(e: KeyboardEvent) {
+      if (e.key === 'Escape') setDrawer(undefined)
+    }
+    window.addEventListener('keydown', dismiss)
+    return () => window.removeEventListener('keydown', dismiss)
+  }, [drawer, dialog])
+  useEffect(() => {
     document.title = zh ? 'SeamLint · 服装纸样检查器' : 'SeamLint · Sewing pattern inspector'
     document.documentElement.lang = zh ? 'zh-CN' : 'en'
     preference('lang', zh ? 'zh' : 'en')
@@ -143,6 +152,7 @@ function App() {
     select('')
     reset((v) => v + 1)
     if (manual) {
+      setWide(false)
       notify(
         t(
           `${next.length} checks complete · ${nextIssues.length} issues`,
@@ -212,6 +222,7 @@ function App() {
           fail('pdf')
           show('import')
         } else {
+          replacePdf((v) => v + 1)
           setPdfFile(file)
           show('pdf')
         }
@@ -300,7 +311,12 @@ function App() {
         ) : (
           <>
             <i />
-            <button className="file" onClick={() => show('file')}>
+            <button
+              className="file"
+              aria-label={t('Pattern files', '纸样文件') + ' · ' + name}
+              title={name}
+              onClick={() => show('file')}
+            >
               <Icon i={File01Icon} />
               <span>{name}</span>
               <Icon i={ArrowDown01Icon} size={15} />
@@ -479,14 +495,18 @@ function App() {
               </div>
             </aside>
             <Board
-              key={revision}
+              fit={revision}
               {...{ p, t, active, issues, hidden, layers, selected, select, wide }}
               expand={() => setWide(!wide)}
               pick={(r) => pick(r, true)}
             />
             <aside className={'right ' + (drawer === 'results' ? 'shown' : '')} ref={list}>
               <Inspection
-                {...{ p, t, active, issues, results, limits, name, passed, tab, focus, isolated }}
+                {...{ p, t, active, issues, results, limits, name, passed, focus, isolated }}
+                tab={(next) => {
+                  if (next !== passed) setActive(undefined)
+                  tab(next)
+                }}
                 pick={(r) => pick(r)}
                 settings={() => show('settings')}
               />
@@ -526,7 +546,7 @@ function App() {
             <i />
             mm
             <i />
-            v1.8.0
+            v1.8.1
           </footer>
         </>
       )}
@@ -543,7 +563,11 @@ function App() {
         </div>
       )}
       {dialog && (
-        <Dialog key={dialog} {...{ t, close }} title={modalTitles[dialog]}>
+        <Dialog
+          key={dialog === 'pdf' ? 'pdf-' + pdfRevision : dialog}
+          {...{ t, close }}
+          title={modalTitles[dialog]}
+        >
           {dialog === 'file' && (
             <FileActions
               t={t}

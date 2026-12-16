@@ -13,8 +13,8 @@ test('paper measurements in cm, save, reload and correct the notch', async ({ pa
   await page
     .locator('input[type=file]')
     .setInputFiles({ name: '半裙.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(2200000) })
-  await expect(page.getByRole('alert')).toContainText('PDF')
-  await click(page, '手动输入缝长')
+  await expect(page.getByRole('alert')).toContainText('PDF', { timeout: 15000 })
+  await page.getByRole('dialog').getByRole('button', { name: '手动输入缝长', exact: true }).click()
   await page.locator('summary').click()
   await expect(page.locator('details')).toContainText('从剪口重新起量')
   await click(page, '厘米 cm')
