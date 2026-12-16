@@ -15,7 +15,7 @@
 
 ### Check your own pattern
 
-**Vector PDF** — Choose **Import pattern** and select a PDF up to 25 MB. Use an untiled file when possible. Choose a page and size layer, verify the test square, then pick two blue stitching lines or confirm a suggested pair in orange. Choose **Check lengths**. You can select across pages. Tile assembly, notch pairing and full seam inference are outside this mode. See [PDF usage and six real patterns](docs/pdf.md).
+**Vector PDF** — Choose **Import pattern** and select a PDF up to 25 MB. Verify the test square. For a tiled pattern, choose **Auto-join pages** (2–100 pages). Review excluded pages and the size layer, then pick two blue stitching lines or confirm a suggested pair in orange. Choose **Check lengths**. You can also select across individual pages. The joined view recovers closed contours shared by overlapping or adjacent vector tiles. It cannot trace scans, pair notches automatically or infer all seams. See [PDF basics](docs/pdf.md) and [tiled examples and measurements](docs/pdf-tiles.md).
 
 1. For paper or scans, choose **Enter lengths by hand**. Print at actual size and verify the test square. Choose cm or mm. Measure along the stitching lines from matching ends. Start a new row at each notch, measuring only the next section. Leave ease at zero for equal edges.
 2. Try two sections in cm. Enter A 12.6 and B 12, then A 17.4 and B 18. Both edges total 30 cm, yet the notches are 6 mm apart. Remeasure and check the design before adjusting. The [skirt fixture](tests/fixtures/skirt.svg) uses the same measurements.

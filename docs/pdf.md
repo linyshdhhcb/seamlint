@@ -4,6 +4,8 @@
 
 Choose **Import pattern** and select a PDF up to 25 MB. Use a full-size, untiled vector export when available. The browser loads PDF.js and a worker from the same site. The file stays on the device. The standalone HTML includes both scripts.
 
+For home-print tiles, verify scale first and choose **Auto-join pages**. Review the page grid and size layer before choosing lines. See [assembly requirements and real pattern comparisons](pdf-tiles.md).
+
 1. Choose the page and, where available, one size layer. Magnify the page to separate nearby lines. Blue strokes are candidates, including some guides and test squares.
 2. Verify a known length first. Select a side of the test square as A. If its reported length differs from the stated length, expand **PDF scale** and enter the intended millimetres. Calibration rescales every page uniformly. Reset the selection before choosing seams.
 3. Select the two stitching lines in the diagram or by number. Selecting a third line replaces B. Both selections survive page changes. If orange dashed lines appear, you can accept the proposed pair after checking both endpoints, size and allowance against the instructions.
@@ -13,7 +15,7 @@ Choose **Import pattern** and select a PDF up to 25 MB. Use a full-size, untiled
 
 The importer reads stroked PDF paths from the operator list. It applies the PDF viewport (including rotation and user units), the graphics state and form transforms before measuring. Bézier lengths use recursive subdivision between chord and control-polygon bounds. Consecutive segments stay together until a direction change of at least 36 degrees. Only runs of at least 12 mm are listed. The page and rectangular clip bounds exclude protruding runs. Complex masks, overlapping strokes, outlined fills and paths broken across printing tiles may give incomplete or misleading candidates.
 
-An optional geometric hint looks for two facing, near-straight inset lines at least 180 mm long. Each must have a longer parallel neighbour 4–25 mm away on its own layer. The two allowances must agree within 1 mm and the pair must be unique. The method can still confuse construction lines with seams. It does not infer sewing instructions. It deliberately allows unequal lengths and asks for confirmation before comparison. These checks use selected lengths only. They do not automatically pair notches, assemble tiles, identify the size of an unlayered drawing, or trace scanned images.
+An optional geometric hint looks for two near-straight inset lines at least 180 mm long with opposing allowance directions. In a joined view they must belong to different closed outlines. Each must have a longer parallel neighbour 4–25 mm away on its own layer. The two allowances must agree within 1 mm and the pair must be unique. The method can still confuse construction lines with seams. It does not infer sewing instructions. It deliberately allows unequal lengths and asks for confirmation before comparison. These checks use selected lengths only. They do not automatically pair notches, identify the size of an unlayered drawing, or trace scanned images.
 
 ## Public PDF evaluation
 

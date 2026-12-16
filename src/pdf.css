@@ -19,7 +19,48 @@ dialog:has(.pdf) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 38%;
+  max-width: 25%;
+}
+.tileInfo {
+  padding: 12px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: var(--wash);
+  line-height: 1.5;
+}
+.tileInfo strong {
+  color: var(--accent);
+}
+.tileInfo label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.tileInfo input[type='checkbox'] {
+  width: 16px;
+  min-height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.tileMap rect {
+  fill: none;
+  stroke: #c6cbd7;
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+}
+.tileMap text {
+  fill: #818ca3;
+  font-weight: 500;
+}
+.pdfPage .pdfOutline {
+  stroke: #465971;
+  stroke-width: 1;
+  pointer-events: none;
+}
+.pdfBar .joinTiles {
+  padding: 0 11px;
 }
 .pdfBar > div {
   gap: 3px;

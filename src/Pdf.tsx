@@ -4,6 +4,8 @@ import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { MinusSignIcon, PlusSignIcon, ArrowRight02Icon, RefreshIcon } from '@hugeicons/core-free-icons'
 import { Button, Icon, type Translate } from './shared'
 import { extractLines, suggestSides, type Line } from './pdfLines'
+import { maxTilePages, scanTiles } from './pdfScan'
+import type { Assembly } from './pdfTiles'
 import { Manual } from './Manual'
 import { type Limits } from './core'
 import { type Sheet, display } from './measurements'
@@ -36,6 +38,13 @@ export function Pdf({
   const [document, setDocument] = useState<Document>()
   const [page, setPage] = useState<Page>()
   const [index, go] = useState(1)
+  const [assembly, setAssembly] = useState<Assembly>()
+  const [progress, report] = useState(0)
+  const [noMatch, reject] = useState(false)
+  const [grid, showGrid] = useState(true)
+  const scanner = useRef<AbortController | null>(null)
+  const merged = index === 0 ? assembly : undefined
+  useEffect(() => () => scanner.current?.abort(), [])
   const [layer, filter] = useState('')
   const [failed, fail] = useState(false)
   const [zoom, scale] = useState(1)
@@ -75,7 +84,7 @@ export function Pdf({
   }, [file])
 
   useEffect(() => {
-    if (!document) return
+    if (!document || !index) return
     let cancelled = false
     const { pdf, doc } = document
     async function read() {
@@ -106,6 +115,11 @@ export function Pdf({
 
   useEffect(() => {
     if (!page || !document || sheet) return
+    if (!index) {
+      preview.current?.replaceChildren()
+      painted(true)
+      return
+    }
     const { doc, pdf } = document
     let cancelled = false
     let stop: (() => void) | undefined
@@ -176,6 +190,53 @@ export function Pdf({
     )
   if (!document || !page)
     return <p aria-live="polite">{t('Reading PDF on this device…', '正在本机读取 PDF…')}</p>
+  const count = document.doc.numPages
+  const stitched = t('Joined view', '拼接图')
+  const changePage = (n: number) => {
+    setPage(undefined)
+    painted(false)
+    go(n)
+    scale(1)
+    highlight(undefined)
+    if (!n || !index) choose([])
+  }
+  async function join() {
+    if (!document) return
+    const controller = new AbortController()
+    scanner.current = controller
+    reject(false)
+    try {
+      const result = assembly ?? (await scanTiles(document.pdf, document.doc, controller.signal, report))
+      if (controller.signal.aborted) return
+      if (!result) {
+        reject(true)
+        return
+      }
+      const config = await document.doc.getOptionalContentConfig()
+      if (controller.signal.aborted) return
+      const layers = new Map<string, string>()
+      for (const l of result.lines)
+        if (l.layer) layers.set(l.layer, config?.getGroup(l.layer)?.name || l.layer)
+      setAssembly(result)
+      changePage(0)
+      filter((previous) =>
+        layers.has(previous) ? previous : ([...layers].find(([, n]) => n === 'M')?.[0] ?? ''),
+      )
+      setPage({ ...result, index: 0, clipped: 0, layers })
+    } catch {
+      if (!controller.signal.aborted) reject(true)
+    } finally {
+      if (!controller.signal.aborted) report(0)
+    }
+  }
+  const outlines = merged?.outlines.filter(
+    (o) => !layer || !o.layer || o.layer === layer || commonLayer(page.layers.get(o.layer) ?? ''),
+  )
+  const omitted = merged
+    ? Array.from({ length: count }, (_, i) => i + 1).filter(
+        (n) => !merged.cells.some((c) => c.index === n),
+      )
+    : []
   const lines = page.lines.filter(
     (l) => !layer || !l.layer || l.layer === layer || commonLayer(page.layers.get(l.layer) ?? ''),
   )
@@ -198,18 +259,34 @@ export function Pdf({
     <div className="pdf">
       <div className="pdfBar">
         <strong title={file.name}>{file.name}</strong>
+        {count > 1 &&
+          !merged &&
+          count <= maxTilePages &&
+          (progress ? (
+            <button
+              className="outline"
+              onClick={() => {
+                scanner.current?.abort()
+                report(0)
+              }}
+            >
+              {t('Cancel', '取消')} · {progress}/{count}
+            </button>
+          ) : (
+            <button className="primary joinTiles" disabled={!ready} onClick={join}>
+              {assembly ? stitched : t('Auto-join pages', '自动拼页')}
+            </button>
+          ))}
         <label>
           {t('Page', '页码')}{' '}
           <select
             value={index}
+            disabled={!!progress}
             onChange={(e) => {
-              setPage(undefined)
-              painted(false)
-              go(+e.target.value)
-              scale(1)
-              highlight(undefined)
+              changePage(+e.target.value)
             }}
           >
+            {merged && <option value={0}>{stitched}</option>}
             {Array.from({ length: document.doc.numPages }, (_, i) => (
               <option key={i} value={i + 1}>
                 {i + 1} / {document.doc.numPages}
@@ -265,6 +342,27 @@ export function Pdf({
             <div ref={preview} />
             {ready && (
               <svg viewBox={'0 0 ' + page.width + ' ' + page.height} aria-hidden="true">
+                {merged && grid && (
+                  <g className="tileMap">
+                    {merged.cells.map((c) => (
+                      <g key={c.index} transform={'translate(' + c.x + ' ' + c.y + ')'}>
+                        <rect width={merged.pitch[0]} height={merged.pitch[1]} />
+                        <text x="6" y="21" fontSize={Math.min(...merged.pitch) * 0.085}>
+                          {c.index}
+                        </text>
+                      </g>
+                    ))}
+                  </g>
+                )}
+                {outlines?.map((o, i) => (
+                  <path
+                    className="pdfOutline"
+                    d={o.d}
+                    key={i}
+                    data-layer={page.layers.get(o.layer)}
+                    data-mm={o.perimeter}
+                  />
+                ))}
                 {[true, false].map((halo) =>
                   lines.map((l) => (
                     <path
@@ -299,6 +397,44 @@ export function Pdf({
           </div>
         </div>
         <div className="pdfPanel">
+          {merged && (
+            <div className="tileInfo" aria-live="polite">
+              <strong>
+                {t(
+                  merged.cells.length + ' of ' + count + ' pages joined',
+                  '已拼接 ' + merged.cells.length + ' / ' + count + ' 页',
+                )}
+              </strong>
+              {omitted.length > 0 && (
+                <div>
+                  {t('Excluded pages · ', '未拼入的页码 ')}
+                  {omitted.slice(0, 8).join(', ')}
+                  {omitted.length > 8 ? ' …' : ''}
+                </div>
+              )}
+              <p>
+                {t(
+                  outlines!.length + ' closed outlines in view. Verify size and alignment.',
+                  '当前显示 ' + outlines!.length + ' 条闭合轮廓，请核对尺码和接缝。',
+                )}
+              </p>
+              {merged.incomplete > 0 && (
+                <p>{t('Incomplete outlines omitted.', '已排除覆盖不全的轮廓。')}</p>
+              )}
+              <label>
+                <input type="checkbox" checked={grid} onChange={(e) => showGrid(e.target.checked)} />
+                {t('Show page numbers and joins', '显示页码与拼接线')}
+              </label>
+            </div>
+          )}
+          {noMatch && (
+            <p className="tileInfo" role="alert">
+              {t(
+                'Could not verify shared outlines. Try an untiled PDF, or select individual lines below.',
+                '未找到可验证的跨页闭合轮廓。可切换到整幅 PDF，或继续在单页上选线。',
+              )}
+            </p>
+          )}
           <h3>
             {!lines.length
               ? t('No measurable lines', '本页没有可量的线')
@@ -358,9 +494,8 @@ export function Pdf({
                 {picked[i] ? (
                   <>
                     <small>
-                      {t('p.', '第 ')}
-                      {picked[i].page}
-                      {t('', ' 页')} · #{picked[i].line.id + 1} {picked[i].layer}
+                      {picked[i].page ? t('p.', '第 ') + picked[i].page + t('', ' 页') : stitched} · #
+                      {picked[i].line.id + 1} {picked[i].layer}
                     </small>
                     <strong>{mm(value(picked[i]))}</strong>
                   </>
@@ -393,14 +528,19 @@ export function Pdf({
             />
             <button
               className="primary"
-              disabled={picked.length !== 2}
+              disabled={picked.length !== 2 || !!progress}
               onClick={() => {
                 edit({
                   unit: 'mm',
                   name: (
                     file.name +
                     ' · ' +
-                    picked.map((p) => 'p' + p.page + ' #' + (p.line.id + 1) + ' ' + p.layer).join(' / ')
+                    picked
+                      .map(
+                        (p) =>
+                          (p.page ? 'p' + p.page : stitched) + ' #' + (p.line.id + 1) + ' ' + p.layer,
+                      )
+                      .join(' / ')
                   ).slice(0, 60),
                   rows: [{ a: value(picked[0]).toFixed(2), b: value(picked[1]).toFixed(2), ease: '0' }],
                 })
@@ -441,9 +581,16 @@ export function Pdf({
           </details>
           <small>
             {t(
-              'Check the scale first. Labels and guides may also be blue. Separate pages are not stitched automatically.',
-              '请先核对比例。辅助线也可能被标蓝，分页纸样不会自动拼页。',
+              'Check scale first. Blue lines can include guides.',
+              '请先核对比例。辅助线也可能被标蓝。',
             )}
+            {count > maxTilePages &&
+              t(' Auto-join supports up to 100 pages.', '自动拼页最多支持 100 页。')}
+            {merged &&
+              t(
+                ' Only verified closed outlines are shown. See individual pages for instructions and markings.',
+                '拼接图仅显示通过覆盖检查的闭合轮廓，文字和其他标记请看单页。',
+              )}
             {page.clipped > 0 &&
               t(' Some paths exceed the visible area and were skipped.', '已略过超出可见范围的线段。')}
           </small>

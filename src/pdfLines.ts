@@ -1,9 +1,18 @@
 // PDF.js 6.5 constructPath uses packed DrawOPS (move, line, cubic, quadratic, close).
 // Transform control points into physical millimetres before measuring any curves.
-type Point = [number, number]
-type Box = [number, number, number, number]
-export type Line = { id: number; layer: string; d: string; length: number; start: Point; end: Point }
-type Segment = { points: Point[]; length: number }
+export type Point = [number, number]
+export type Box = [number, number, number, number]
+export type Line = {
+  id: number
+  layer: string
+  d: string
+  length: number
+  start: Point
+  end: Point
+  outline?: number
+}
+export type Segment = { points: Point[]; length: number }
+export type Contour = { segments: Segment[]; box: Box; layer: string }
 type Matrix = ArrayLike<number>
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1])
 const mid = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
@@ -41,6 +50,29 @@ function corner(a: Segment, b: Segment) {
 function at(m: Matrix, x: number, y: number): Point {
   return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]
 }
+// In assembly mode a bounding box alone cannot establish coverage inside
+// a mask with holes. Accept a single axis-aligned rectangular clipping path.
+function rectangular(m: Matrix, data?: Matrix) {
+  if (!data || data[0] !== 0) return false
+  const vertices: Point[] = []
+  for (let i = 0; i < data.length;) {
+    const op = data[i++]
+    if (op === 4 && i === data.length) break
+    if (op !== (vertices.length ? 1 : 0) || vertices.length >= 5) return false
+    vertices.push(at(m, data[i++], data[i++]))
+  }
+  if (vertices.length === 5) {
+    if (distance(vertices[0], vertices[4]) > 0.001) return false
+    vertices.pop()
+  }
+  if (vertices.length !== 4) return false
+  const horizontal = Math.abs(vertices[0][1] - vertices[1][1]) < 0.001
+  return vertices.every((p, i) => {
+    const q = vertices[(i + 1) % 4]
+    const axis = horizontal === (i % 2 === 0) ? 1 : 0
+    return Math.abs(p[axis] - q[axis]) < 0.001 && distance(p, q) > 0.001
+  })
+}
 function intersect(box: Box, m: Matrix, rect: Matrix): Box {
   const pts = [
     at(m, rect[0], rect[1]),
@@ -57,17 +89,44 @@ function intersect(box: Box, m: Matrix, rect: Matrix): Box {
     Math.min(box[3], Math.max(...y)),
   ]
 }
+export function pathData(parts: Segment[]) {
+  return (
+    'M' +
+    parts[0].points[0].join(' ') +
+    parts
+      .map(({ points: p }) => ['', '', 'L', 'Q', 'C'][p.length] + p.slice(1).flat().join(' '))
+      .join('')
+  )
+}
+export function seamRuns(segments: Segment[], emit: (run: Segment[]) => void) {
+  if (!segments.length) return
+  const first = segments[0],
+    last = segments.at(-1)!
+  if (distance(first.points[0], last.points.at(-1)!) < 0.01 && !corner(last, first)) {
+    const i = segments.findIndex((s, i) => i > 0 && corner(segments[i - 1], s))
+    if (i > 0) segments = segments.slice(i).concat(segments.slice(0, i))
+  }
+  let start = 0
+  for (let i = 1; i < segments.length; i++)
+    if (corner(segments[i - 1], segments[i])) {
+      emit(segments.slice(start, i))
+      start = i
+    }
+  emit(segments.slice(start))
+}
 export function extractLines(
   pdf: typeof import('pdfjs-dist'),
   list: { fnArray: number[]; argsArray: unknown[][] },
   viewport: { transform: number[]; width: number; height: number },
+  capture?: (path: Contour) => void,
 ) {
   const { OPS, Util } = pdf
   const { fnArray, argsArray } = list
   const lines: Line[] = []
   let matrix = viewport.transform,
     box: Box = [0, 0, viewport.width, viewport.height]
-  const stack: { matrix: number[]; box: Box }[] = []
+  let usable = true
+  const stack: { matrix: number[]; box: Box; usable: boolean }[] = []
   const layers: string[] = []
   let clipped = 0,
     clipping = false
@@ -97,30 +156,14 @@ export function extractLines(
       )
     )
       return
-    const d =
-      'M' +
-      start.join(' ') +
-      parts
-        .map(({ points: p }) => ['', '', 'L', 'Q', 'C'][p.length] + p.slice(1).flat().join(' '))
-        .join('')
+    const d = pathData(parts)
     lines.push({ id: lines.length, layer: layers.at(-1) ?? '', length, d, start, end })
     if (lines.length > 2000) throw Error('Too many lines')
   }
   function split(segments: Segment[]) {
     if (!segments.length) return
-    const first = segments[0],
-      last = segments.at(-1)!
-    if (distance(first.points[0], last.points.at(-1)!) < 0.01 && !corner(last, first)) {
-      const i = segments.findIndex((s, i) => i > 0 && corner(segments[i - 1], s))
-      if (i > 0) segments = segments.slice(i).concat(segments.slice(0, i))
-    }
-    let start = 0
-    for (let i = 1; i < segments.length; i++)
-      if (corner(segments[i - 1], segments[i])) {
-        emit(segments.slice(start, i))
-        start = i
-      }
-    emit(segments.slice(start))
+    if (capture) capture({ segments, box, layer: layers.at(-1) ?? '' })
+    else seamRuns(segments, emit)
   }
   function parse(data: Matrix, close: boolean) {
     let pos = 0,
@@ -179,16 +222,20 @@ export function extractLines(
     switch (op) {
       case OPS.save:
       case OPS.paintFormXObjectBegin:
-        stack.push({ matrix, box })
+        stack.push({ matrix, box, usable })
         if (op === OPS.paintFormXObjectBegin) {
           if (args[0]) matrix = Util.transform(matrix, args[0])
-          if (args[1]) box = intersect(box, matrix, args[1])
+          if (args[1]) {
+            if (capture && Math.abs(matrix[0] * matrix[1]) + Math.abs(matrix[2] * matrix[3]) > 1e-8)
+              usable = false
+            box = intersect(box, matrix, args[1])
+          }
         }
         break
       case OPS.restore:
       case OPS.paintFormXObjectEnd: {
         const saved = stack.pop()
-        if (saved) ({ matrix, box } = saved)
+        if (saved) ({ matrix, box, usable } = saved)
         break
       }
       case OPS.transform:
@@ -207,8 +254,9 @@ export function extractLines(
         break
       case OPS.constructPath: {
         const [paint, packed, bounds] = args
-        if (strokes.includes(paint) && packed?.[0])
+        if (usable && strokes.includes(paint) && packed?.[0])
           parse(packed[0], [OPS.closeStroke, OPS.closeFillStroke, OPS.closeEOFillStroke].includes(paint))
+        if (clipping && capture && (!bounds || !rectangular(matrix, packed?.[0]))) usable = false
         if (clipping && bounds) box = intersect(box, matrix, bounds)
         clipping = false
         break
@@ -253,7 +301,11 @@ export function suggestSides(lines: Line[]) {
         to = mid(b.line.start, b.line.end)
       // The two outer edges must fit in the gap, even on tightly nested large sizes.
       const gap = (to[0] - from[0]) * a.normal[0] + (to[1] - from[1]) * a.normal[1]
-      if (gap <= a.allowance + b.allowance) continue
+      // When complete outlines identify distinct pieces, the pattern may have
+      // been laid out with the two seam allowances pointing away from each other.
+      const known = a.line.outline !== undefined && b.line.outline !== undefined
+      if (known && a.line.outline === b.line.outline) continue
+      if ((known ? Math.abs(gap) : gap) <= a.allowance + b.allowance) continue
       if (Math.abs(a.line.length - b.line.length) > 0.15 * Math.max(a.line.length, b.line.length))
         continue
       pairs.push([a.line, b.line])
