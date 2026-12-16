@@ -59,14 +59,14 @@ export function example(faults: Fault[] = initial): Pattern {
       id: 'C',
       name: 'Sleeve',
       note: 'Cut 2 mirrored',
-      label: point(218, 658),
-      grain: [point(127, 623), point(127, 713)] as [Point, Point],
+      label: point(218, 650),
+      grain: [point(119, 616), point(119, 699)] as [Point, Point],
     },
     {
       id: 'D',
       name: 'Neckband',
       note: 'Cut 1 on fold',
-      label: point(606, 652),
+      label: point(606, 647),
       grain: [point(536, 693), point(676, 693)] as [Point, Point],
     },
   ]
@@ -105,25 +105,25 @@ export function example(faults: Fault[] = initial): Pattern {
       const tip = neck + 137 + 5 * n + (isFront ? offset('length') : 0)
       // The last few millimetres of shoulder are only on A for a length fault.
       const depth = isFront ? 92 + 2 * n : 34 + 2 * n
-      const d = `M${x(0)} ${y + depth} C${x(55)} ${y + depth} ${x(neck - 10)} ${y + depth * 0.6} ${x(neck)} ${y} L${x(tip)} ${y + 39} C${x(neck + 121 + 5 * n)} ${y + 108} ${x(w - 70)} ${under - 16} ${x(w)} ${under} L${x(w)} ${hem} Q${x(w * 0.4)} ${hem + 10} ${x(0)} ${hem + 8} Z`
+      const d = `M${x(0)} ${y + depth} C${x(55)} ${y + depth} ${x(neck - 10)} ${y + depth * 0.6} ${x(neck)} ${y} L${x(tip)} ${y + 39} C${x(neck + 121 + 5 * n)} ${y + 108} ${x(w - 70)} ${under - 16} ${x(w)} ${under} L${x(w)} ${hem} Q${round(x(w * 0.4))} ${hem + 10} ${x(0)} ${hem + 8} Z`
       paths[id].push(d)
     }
     const a = measure(paths.A[i]),
       b = measure(paths.B[i])
-    const depth = 134 + n * 5
+    const depth = 96 + n * 3
     const left = capWidth(depth, a[2].length + 4),
       right = capWidth(depth, b[2].length + 4)
-    const base = 649,
+    const base = 620,
       top = base - depth,
       end = 733 + 6 * n,
       c = 218
     paths.C.push(
-      `M${c - left} ${base} C${round(c - left * 0.55)} ${round(top + depth * 0.83)} ${round(c - left * 0.59)} ${top} ${c} ${top} C${round(c + right * 0.59)} ${top} ${round(c + right * 0.55)} ${round(top + depth * 0.83)} ${c + right} ${base} L${c + right - 22} ${end} Q${c} ${end + 10} ${c - left + 22} ${end} Z`,
+      `M${round(c - left)} ${base} C${round(c - left * 0.55)} ${round(top + depth * 0.83)} ${round(c - left * 0.59)} ${top} ${c} ${top} C${round(c + right * 0.59)} ${top} ${round(c + right * 0.55)} ${round(top + depth * 0.83)} ${round(c + right)} ${base} L${round(c + right - 22)} ${end} Q${c} ${end + 10} ${round(c - left + 22)} ${end} Z`,
     )
     front.marks!.push({ a: [120], b: [122] })
     const half = round((a[0].length + b[0].length) * 0.46)
     paths.D.push(
-      `M${606 - half} ${600 - n * 4} L${606 + half} ${600 - n * 4} L${606 + half} ${714 + n * 4} L${606 - half} ${714 + n * 4} Z`,
+      `M${round(606 - half)} ${583 - n * 4} L${round(606 + half)} ${583 - n * 4} L${round(606 + half)} ${719 + n * 4} L${round(606 - half)} ${719 + n * 4} Z`,
     )
   }
   return { width: 780, height: 780, sizes, pieces, paths, seams: [side, shoulder, front, back, band] }

@@ -31,7 +31,7 @@ const number = (v: number) => Number.isFinite(v) && Math.abs(v) <= 100000
 const integer = (v: number) => Number.isInteger(v) && v >= 0
 const list = (v: number[]) => Array.isArray(v) && v.length <= 64 && v.every(number)
 const point = (p: Point) => number(p.x) && number(p.y)
-const value = '-?(?:[0-9]{1,6}(?:[.][0-9]{1,12})?|[.][0-9]{1,12})'
+const value = '-?(?:[0-9]{1,6}(?:[.][0-9]{1,16})?|[.][0-9]{1,16})'
 const pair = value + '[ ,]+' + value
 const pathGrammar = new RegExp(
   '^M *' +
@@ -59,13 +59,16 @@ export function parseSvg(source: string): Pattern {
   )
   const root = new DOMParser().parseFromString(source, 'image/svg+xml').documentElement
   valid(
-    root.localName === 'svg' && !root.querySelector('parsererror') && !root.hasAttribute('transform'),
+    root.localName === 'svg' &&
+      !root.querySelector('parsererror') &&
+      !root.hasAttribute('transform') &&
+      !root.hasAttribute('style'),
   )
   const children = Array.from(root.children)
   const metadata = children.shift()
-  valid(metadata?.localName === 'metadata' && metadata.id === 'seamlint')
+  valid(metadata?.localName === 'metadata' && metadata.id === 'seamlint' && !metadata.children.length)
   const p: Pattern = JSON.parse(metadata.textContent!)
-  valid(number(p.width) && number(p.height) && p.width > 0 && p.height > 0)
+  valid(number(p.width) && number(p.height) && p.width >= 1 && p.height >= 1)
   valid(
     root.getAttribute('viewBox') === `0 0 ${p.width} ${p.height}` &&
       root.getAttribute('width') === p.width + 'mm' &&
@@ -107,17 +110,17 @@ export function parseSvg(source: string): Pattern {
         !el.hasAttribute('style') &&
         !el.children.length,
     )
-    const id = el.getAttribute('data-piece')!,
+    const id = el.getAttribute('data-piece') ?? '',
       i = Number(el.getAttribute('data-index'))
     valid(
-      el.hasAttribute('data-index') &&
+      /^[0-7]$/.test(el.getAttribute('data-index') ?? '') &&
         p.paths[id] &&
         integer(i) &&
         i < p.sizes.length &&
         !p.paths[id][i],
     )
     const d = el.getAttribute('d')!.trim().replace(/\s+/g, ' ')
-    valid(d.length <= 12000 && pathGrammar.test(d) && !d.includes(',,'))
+    valid(d.length <= 12000 && pathGrammar.test(d) && !/, *,/.test(d))
     const parts = measure(d)
     valid(
       parts.length >= 3 &&
