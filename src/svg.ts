@@ -1,4 +1,5 @@
-import { inspect, measure, type Pattern, type Point } from './core/index.js'
+import { inspect, measure, spans, type Pattern, type Point } from './core/index.js'
+import { readFreeSewing } from './freesewing'
 export const palette = [
   '#4089ea',
   '#0da884',
@@ -60,14 +61,20 @@ export function parseSvg(source: string): Pattern {
   const root = new DOMParser().parseFromString(source, 'image/svg+xml').documentElement
   valid(
     root.localName === 'svg' &&
-      !root.querySelector('parsererror') &&
+      !root.getElementsByTagName('parsererror').length &&
       !root.hasAttribute('transform') &&
       !root.hasAttribute('style'),
   )
+  if (root.hasAttribute('freesewing')) {
+    const pattern = readFreeSewing(root)
+    inspect(pattern)
+    return pattern
+  }
   const children = Array.from(root.children)
   const metadata = children.shift()
   valid(metadata?.localName === 'metadata' && metadata.id === 'seamlint' && !metadata.children.length)
   const p: Pattern = JSON.parse(metadata.textContent!)
+  valid(p.source === undefined || label(p.source))
   valid(number(p.width) && number(p.height) && p.width >= 1 && p.height >= 1)
   valid(
     root.getAttribute('viewBox') === `0 0 ${p.width} ${p.height}` &&
@@ -132,14 +139,20 @@ export function parseSvg(source: string): Pattern {
   valid(Array.isArray(p.seams) && p.seams.length > 0 && p.seams.length <= 128)
   for (const s of p.seams) {
     valid(label(s.name) && list(s.ease) && s.ease.length)
-    for (const edge of [s.a, s.b]) {
-      valid(
-        typeof edge.piece === 'string' &&
-          p.paths[edge.piece] &&
-          integer(edge.start) &&
-          integer(edge.count),
-      )
-      valid(edge.reverse === undefined || typeof edge.reverse === 'boolean')
+    for (const head of [s.a, s.b]) {
+      if (head.join !== undefined)
+        valid(
+          Array.isArray(head.join) && head.join.length <= 7 && head.join.every((v) => !('join' in v)),
+        )
+      for (const edge of spans(head)) {
+        valid(
+          typeof edge.piece === 'string' &&
+            p.paths[edge.piece] &&
+            integer(edge.start) &&
+            integer(edge.count),
+        )
+        valid(edge.reverse === undefined || typeof edge.reverse === 'boolean')
+      }
     }
     if (s.grade !== undefined) valid(list(s.grade) && s.grade.length === p.sizes.length - 1)
     if (s.marks !== undefined)

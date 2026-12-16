@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:lang="en" xmlns:freesewing="http://freesewing.org/namespaces/freesewing" freesewing="4.10.2" width="662.11mm" height="690.3mm" viewBox="0 0 662.11 690.3">
+<g id="fs-container">
+<g id="fs-stack-aaron.front" transform="translate(2.0000000000000084, 116.30010643564108)">
+<g id="fs-stack-aaron.front-part-aaron.front" transform="translate(5.75583995599256e-15, -113)">
+<path class="fabric" id="fs-1" d="M 0,113 L 0,660 L 215.46,660 C 215.46,448.2 253.15,296.4 253.15,296.4 C 168.52,296.4 117.64,157.46 151.41,18.52 L 109.84,8.42 C 84.43,113 84.43,113 0,113 z"/>
+<path class="fabric sa" id="fs-2" d="M 151.41,18.52 L 153.77,8.8 L 112.21,-1.3 L 109.84,8.42"/>
+<path class="fabric sa" id="fs-3" d="M 0,660 L 0,685 L 215.46,685 L 225.46,660 C 225.46,564.99 234.84,474.6 244.21,407.95 C 253.53,341.68 262.85,298.76 263.06,297.79 L 253.15,296.4"/>
+</g>
+</g>
+<g id="fs-stack-aaron.back" transform="translate(269.0571533948351, 41.30010643564108)">
+<g id="fs-stack-aaron.back-part-aaron.back" transform="translate(0, -38)">
+<path class="fabric" id="fs-9" d="M 0,38 L 0,660 L 215.46,660 C 215.46,448.2 253.15,296.4 253.15,296.4 C 168.52,296.4 117.64,157.46 151.41,18.52 L 109.84,8.42 L 109.84,8.42 C 102.65,38 0,38 0,38 z"/>
+<path class="fabric sa" id="fs-10" d="M 151.41,18.52 L 153.77,8.8 L 112.21,-1.3 L 109.84,8.42"/>
+<path class="fabric sa" id="fs-11" d="M 0,660 L 0,685 L 215.46,685 L 225.46,660 C 225.46,564.99 234.84,474.6 244.21,407.95 C 253.53,341.68 262.85,298.76 263.06,297.79 L 253.15,296.4"/>
+</g>
+</g>
+</g>
+</svg>

@@ -25,9 +25,15 @@ Use **V** to select, **H** to pan and **0** to fit. Drag the background or zoom 
 
 The default warning threshold is 2 mm and the error threshold is 5 mm. Both are inclusive. Choose tolerances appropriate to your fabric and construction.
 
-**Input scope.** v1 reads [annotated SVG](docs/format.md) with explicit seam pairs and millimetre coordinates. It has no AI inference, PDF or DXF importer. A defect can cancel inside an unmarked interval. The tool cannot certify fit, infer fabric behavior or replace a test sew. Both samples are engineering fixtures, unsuitable as production patterns.
+**Input scope.** v1 reads [annotated SVG](docs/format.md) with explicit seam pairs and millimetre coordinates. It has no AI inference, PDF or DXF importer. A defect can cancel inside an unmarked interval. The tool cannot certify fit, infer fabric behavior or replace a test sew. The examples are inspection fixtures, unsuitable as production patterns.
 
 **Privacy.** The site is static. Files and measurements stay in memory on your device. Language and theme preferences use browser storage. There is no account, API key, analytics or upload service.
+
+## Open-source pattern checks
+
+Open the file menu for Aaron, Teagan, Sven, Penelope and Hugo. SeamLint also reads corresponding **FreeSewing 4.10.2** SVG exports with the tested default geometry. It traces selected seams, including a sleeve cap paired to multiple pieces. Set intended ease per interval in Check settings.
+
+The [audit of 50 drafts](docs/freesewing.md) recorded 190 checks. Twenty Hugo raglan pairs exceeded the default threshold with zero planned ease. These require review against the construction intent. The checker also caught all 50 controlled side edits and 20 notch shifts. See the [measurement CSV](docs/freesewing.csv) for individual results.
 
 ## Reproduce the benchmark
 

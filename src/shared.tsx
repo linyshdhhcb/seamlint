@@ -1,7 +1,7 @@
 import { HugeiconsIcon } from '@hugeicons/react'
 import { AlertCircleIcon, Alert02Icon, CheckmarkCircle02Icon } from '@hugeicons/core-free-icons'
 import type { ComponentProps, ReactNode } from 'react'
-import type { Reading, Pattern } from './core'
+import { spans, type Reading, type Pattern } from './core'
 
 export type Translate = (en: string, zh: string) => string
 const cn: Record<string, string> = {
@@ -15,8 +15,15 @@ const cn: Record<string, string> = {
   Shoulder: '肩缝',
   'Front armhole': '前袖窿',
   'Back armhole': '后袖窿',
+  'Sleeve seam': '袖底缝',
+  'Sleeve cap': '袖山与袖窿',
+  'Front raglan': '前插肩缝',
+  'Back raglan': '后插肩缝',
+  'Skirt front': '前裙片',
+  'Skirt back': '后裙片',
+  Custom: '定制',
 }
-export const local = (s: string, t: Translate) => t(s, cn[s] ?? s)
+export const local = (s: string, t: Translate) => t(s, Object.hasOwn(cn, s) ? cn[s] : s)
 export const statusIcons = { error: AlertCircleIcon, warning: Alert02Icon, pass: CheckmarkCircle02Icon }
 type Glyph = ComponentProps<typeof HugeiconsIcon>['icon']
 export function Icon({ i, size = 18 }: { i: Glyph; size?: number }) {
@@ -48,7 +55,11 @@ export function mm(n: number) {
 }
 export function pair(p: Pattern, r: Reading) {
   const { a, b } = p.seams[r.seam]
-  return r.rule === 'grade' ? [b.piece, b.piece] : [a.piece, b.piece]
+  return (r.rule === 'grade' ? [b, b] : [a, b]).map((edge) =>
+    spans(edge)
+      .map((s) => s.piece)
+      .join(' + '),
+  )
 }
 export const repo = 'https://github.com/linyshdhhcb/seamlint'
 export function download(file: string, type: string, value: string) {

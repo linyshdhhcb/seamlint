@@ -9,7 +9,7 @@ import {
   ArrowExpand01Icon,
   MinimizeScreenIcon,
 } from '@hugeicons/core-free-icons'
-import { measure, along, lengthOf, type Pattern, type Reading, type Point, type Edge } from './core'
+import { measure, along, route, type Pattern, type Reading, type Point, type Edge } from './core'
 import { Button, local, keyOf, type Translate } from './shared'
 import { palette } from './svg'
 
@@ -230,10 +230,13 @@ export function Board({
               s.marks &&
               (['a', 'b'] as const).map((which) => {
                 const edge = s[which]
-                if (!visible(edge, focus)) return null
+                const { sections } = route(edge, (id) => geometry[id][focus])
                 return s.marks![focus][which].map((d, j) => {
-                  const q = pos(edge, focus, d),
-                    v = pos(edge, focus, Math.max(0, d - 0.1))
+                  const section = sections.find((x) => d <= x.to)
+                  if (!section || !visible(section.span, focus)) return null
+                  const local = d - section.from
+                  const q = pos(section.span, focus, local),
+                    v = pos(section.span, focus, Math.max(0, local - 0.1))
                   return (
                     <path
                       key={k + which + j}
@@ -263,22 +266,35 @@ export function Board({
                     [a, i, marks?.[i].a],
                     [b, i, marks?.[i].b],
                   ]
-            const traces = refs
-              .filter(([e, j]) => visible(e, j))
-              .map(([e, j, m]) => {
-                const total = lengthOf(geometry[e.piece][j], e)
-                const start = r.interval > 0 ? m![r.interval - 1] : 0
-                const end = r.interval >= 0 ? (m![r.interval] ?? total) : total
+            const traces = refs.flatMap(([e, j, m]) => {
+              const { sections, total } = route(e, (id) => geometry[id][j])
+              const start = r.interval > 0 ? m![r.interval - 1] : 0
+              const end = r.interval >= 0 ? (m![r.interval] ?? total) : total
+              return sections.flatMap(({ span, from, to }) => {
+                const lo = Math.max(start, from),
+                  hi = Math.min(end, to)
+                if (!visible(span, j) || hi <= lo) return []
                 const pts = Array.from({ length: 41 }, (_, n) =>
-                  pos(e, j, start + ((end - start) * n) / 40),
+                  pos(span, j, lo - from + ((hi - lo) * n) / 40),
                 )
-                return {
-                  pts,
-                  mark: pts[
-                    r.rule === 'balance' ? (r.interval === 0 ? 40 : 0) : r.rule === 'grade' ? 31 : 20
-                  ],
-                }
+                return [
+                  {
+                    pts,
+                    mark: pts[
+                      r.rule === 'balance'
+                        ? r.interval === 0
+                          ? 40
+                          : 0
+                        : r.rule === 'grade'
+                          ? 31
+                          : m
+                            ? 12
+                            : 20
+                    ],
+                  },
+                ]
               })
+            })
             if (!traces.length) return null
             const q = traces[0].mark
             const dx =

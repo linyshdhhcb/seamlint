@@ -4,6 +4,8 @@
 
 Start with the two panels. In size M both vertical stitch lines are 280 mm. Their notches sit at 108 and 100 mm, so the intervals differ by +8 and −8 mm. Import the file and look for one error and four passing checks. Change 108 to 100 and run again for five passes.
 
+For direct FreeSewing imports, see the [supported designs and limits](freesewing.md). These have a dedicated importer. The rest of this page describes the editable SeamLint format.
+
 ## Geometry
 
 Use the **stitch line**, excluding seam allowances. One user unit is one millimetre. Use the exact root attributes `width="420mm" height="320mm" viewBox="0 0 420 320"` for a 420 × 320 mm page. Replace the numbers consistently for your page. Export flat geometry without transforms or CSS. An import is limited to 2,000,000 bytes.
@@ -28,8 +30,25 @@ An edge like `{"piece":"B","start":3,"count":1,"reverse":true}` selects the four
 - **ease** lists intended A minus B for each interval, shared across sizes. Use `[0]` for equal edges without notches. If B must be 2 mm longer in each of two sections, use `[-2, -2]`. The sum is the intended total difference.
 - **grade** lists expected changes in the length of B from each size to the next. For S, M, L with expected increases of 5 and 7 mm, use `[5, 7]`. Omit this field if no grading schedule is known.
 
+## Assembled edges (SeamLint 1.1)
+
+An edge can have an optional `join` array of up to seven additional spans. Each uses the same piece, start, count and optional reverse fields. Nesting is unsupported. Distances and notches accumulate in sewing order, ignoring gaps on the canvas. For example, the following edge walks the two curves of the Teagan front armhole, then both back curves in reverse.
+
+```json
+{
+  "piece": "A",
+  "start": 2,
+  "count": 2,
+  "join": [{ "piece": "B", "start": 2, "count": 2, "reverse": true }]
+}
+```
+
+The optional top-level `source` string identifies inspection extracts. Keep the original artwork. An export only includes measured geometry.
+
 ## Reporting
 
 The engine computes arc lengths with svg-path-properties. It reports full length, the worst absolute interval residual (first on ties), and optionally the B-side grading step. Every check uses `delta = a - b - expected`. A grading result uses current and previous B lengths in the two measurement fields. The JSON index `interval` is zero-based, or −1 for a whole edge. The UI counts from 1. Classification uses absolute residuals rounded to six decimal places to suppress numerical noise. Display values round to tenths of a millimetre. Defaults are 2 mm for warnings and 5 mm for errors, inclusive.
+
+The JSON report includes the comparison definitions, the seam index for each result and `flaggedSeamSizes`, which counts each affected seam and size once even if both rules flag it.
 
 A pass validates the supplied relationships only. Errors within a single unmarked interval can still cancel. Add registration marks where local matching matters. The sample neckband check compares its long edges. It does not predict stretch or neck fit.

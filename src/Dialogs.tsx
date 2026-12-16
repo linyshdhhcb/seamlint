@@ -6,9 +6,9 @@ import {
   ShuffleIcon,
   Analytics01Icon,
 } from '@hugeicons/core-free-icons'
-import { defaults, type Limits } from './core'
+import { defaults, type Limits, type Pattern } from './core'
 import { evaluate } from './demo'
-import { Button, repo, type Translate } from './shared'
+import { Button, repo, local, type Translate } from './shared'
 
 export type Modal = 'lab' | 'help' | 'import' | 'settings' | 'file'
 export function Dialog({
@@ -48,7 +48,13 @@ export function Dialog({
   )
 }
 
+const externalExamples = import.meta.glob<string>('../examples/freesewing/*.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+})
 export function FileActions({
+  openDesign,
   t,
   save,
   upload,
@@ -58,6 +64,7 @@ export function FileActions({
   save: () => void
   upload: () => void
   example: (clean: boolean) => void
+  openDesign: (file: string, svg: string) => void
 }) {
   return (
     <div className="actions">
@@ -67,6 +74,28 @@ export function FileActions({
       <button onClick={() => example(true)}>
         {t('Boxy Tee · clean reference', '宽松 T 恤 · 无错误参考版')}
       </button>
+      <fieldset className="designs">
+        <legend>FreeSewing 4.10.2</legend>
+        <p>
+          {t(
+            'Selected seams only. Check the fit and intended ease separately.',
+            '仅检查选定缝边。请另行复核合体性和预设吃势。',
+          )}
+        </p>
+        <div>
+          {Object.entries(externalExamples).map(([path, svg]) => {
+            const file = path.split('/').at(-1)!
+            return (
+              <button key={file} onClick={() => openDesign(file, svg)}>
+                {file.replace(/\d+\.svg$/, '')}
+              </button>
+            )
+          })}
+        </div>
+        <a href={repo + '/blob/main/docs/freesewing.md'} target="_blank" rel="noreferrer">
+          {t('Coverage and results', '检查范围与实测结果')} ↗
+        </a>
+      </fieldset>
       <Button i={Upload01Icon} label={t('Import SVG', '导入 SVG')} onClick={upload}>
         {t('Import SVG', '导入 SVG')}
       </Button>
@@ -77,21 +106,33 @@ export function FileActions({
   )
 }
 export function Settings({
+  pattern,
   limits,
   t,
   save,
 }: {
   limits: Limits
   t: Translate
-  save: (l: Limits) => void
+  pattern: Pattern
+  save: (l: Limits, p: Pattern) => void
 }) {
   const [values, setValues] = useState(limits)
+  const [seamIndex, chooseSeam] = useState(0)
+  const [ease, setEase] = useState(() => pattern.seams.map((s) => s.ease.map(String)))
+  const current = pattern.seams[seamIndex]
+  const invalidEase = ease.some((row) =>
+    row.some((value) => !value || !Number.isFinite(+value) || Math.abs(+value) > 100000),
+  )
   const valid = values.warning > 0 && values.warning < values.error
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault()
-        if (valid) save(values)
+        if (valid && !invalidEase)
+          save(values, {
+            ...pattern,
+            seams: pattern.seams.map((s, i) => ({ ...s, ease: ease[i].map(Number) })),
+          })
       }}
     >
       <p>
@@ -114,6 +155,54 @@ export function Settings({
           />
         </label>
       ))}
+      <details className="easeEditor">
+        <summary>{t('Planned ease by interval', '分段设置预期吃势')}</summary>
+        <p>
+          {t(
+            'Enter the intended first edge minus second edge in mm, for every size. Use only known design values.',
+            '填写第一条边减第二条边的设计差值（mm），应用到所有尺码。请根据制版说明填写。',
+          )}
+        </p>
+        <select
+          aria-label={t('Seam', '缝边')}
+          value={seamIndex}
+          onChange={(e) => chooseSeam(+e.target.value)}
+        >
+          {pattern.seams.map((s, i) => (
+            <option key={i} value={i}>
+              {local(s.name, t)}
+            </option>
+          ))}
+        </select>
+        <p>
+          {[current.a, current.b]
+            .map((edge) => [edge, ...(edge.join ?? [])].map((v) => v.piece).join(' + '))
+            .map((x) => '(' + x + ')')
+            .join(' − ')}
+        </p>
+        {ease[seamIndex].map((value, i) => (
+          <label key={i}>
+            {t('Interval ', '区间 ')}
+            {i + 1}
+            <input
+              type="number"
+              step="any"
+              required
+              value={value}
+              onChange={(e) =>
+                setEase(
+                  ease.map((row, j) =>
+                    j === seamIndex ? row.map((v, k) => (k === i ? e.target.value : v)) : row,
+                  ),
+                )
+              }
+            />
+          </label>
+        ))}
+      </details>
+      {invalidEase && (
+        <p className="error">{t('Check all ease values.', '请检查所有缝边的吃势数值。')}</p>
+      )}
       {!valid && (
         <p className="error">
           {t('Set a positive warning below the error threshold.', '警告阈值必须大于零且低于错误阈值。')}
@@ -121,9 +210,9 @@ export function Settings({
       )}
       <div className="buttons">
         <button type="button" onClick={() => setValues(defaults)}>
-          {t('Defaults', '恢复默认')}
+          {t('Reset thresholds', '重置阈值')}
         </button>
-        <button className="primary" disabled={!valid}>
+        <button className="primary" disabled={!valid || invalidEase}>
           {t('Apply & run', '应用并检查')}
         </button>
       </div>

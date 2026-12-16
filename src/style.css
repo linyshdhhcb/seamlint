@@ -796,6 +796,56 @@ dialog .buttons {
   padding: 11px;
   background: var(--soft);
 }
+.designs {
+  margin: 8px 0;
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+}
+.designs legend {
+  font-weight: 600;
+}
+.designs p {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+.designs div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.designs button {
+  padding: 5px 10px;
+  color: var(--accent);
+}
+.designs a {
+  font-size: 12px;
+}
+.easeEditor {
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+  margin-top: 16px;
+}
+.easeEditor summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 550;
+}
+.easeEditor select {
+  padding: 9px;
+  border: 1px solid var(--ticks);
+  border-radius: 6px;
+  background: var(--paper);
+  width: 100%;
+  color: inherit;
+}
+.sourceNote {
+  font-size: 12px;
+  margin: 0 20px 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
 .actions button:hover {
   background: var(--wash);
 }

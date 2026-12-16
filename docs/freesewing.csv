@@ -1,0 +1,191 @@
+draft,seam,rule,a_mm,b_mm,delta_mm,status,chromium_delta_mm,interval
+Aaron32,Side seam,length,328.2978,328.2978,0.0000,pass,0.0000,
+Aaron32,Shoulder,length,39.6821,39.6821,0.0000,pass,0.0000,
+Aaron34,Side seam,length,341.2768,341.2768,0.0000,pass,0.0000,
+Aaron34,Shoulder,length,40.6619,40.6619,0.0000,pass,0.0000,
+Aaron36,Side seam,length,354.2975,354.2975,0.0000,pass,0.0000,
+Aaron36,Shoulder,length,41.8019,41.8019,0.0000,pass,0.0000,
+Aaron38,Side seam,length,366.2555,366.2555,0.0000,pass,0.0000,
+Aaron38,Shoulder,length,42.7794,42.7794,0.0000,pass,0.0000,
+Aaron40,Side seam,length,378.2276,378.2276,0.0000,pass,0.0000,
+Aaron40,Shoulder,length,43.7568,43.7568,0.0000,pass,0.0000,
+Aaron42,Side seam,length,391.2531,391.2531,0.0000,pass,0.0000,
+Aaron42,Shoulder,length,44.8798,44.8798,0.0000,pass,0.0000,
+Aaron44,Side seam,length,404.2394,404.2394,0.0000,pass,0.0000,
+Aaron44,Shoulder,length,45.8572,45.8572,0.0000,pass,0.0000,
+Aaron46,Side seam,length,417.2992,417.2992,0.0000,pass,0.0000,
+Aaron46,Shoulder,length,46.9801,46.9801,0.0000,pass,0.0000,
+Aaron48,Side seam,length,429.2325,429.2325,0.0000,pass,0.0000,
+Aaron48,Shoulder,length,47.9552,47.9552,0.0000,pass,0.0000,
+Aaron50,Side seam,length,442.3065,442.3065,0.0000,pass,0.0000,
+Aaron50,Shoulder,length,48.9327,48.9327,0.0000,pass,0.0000,
+Hugo32,Side seam,length,235.2516,235.2516,0.0000,pass,0.0000,
+Hugo32,Sleeve seam,length,523.3680,523.3680,0.0000,pass,0.0000,
+Hugo32,Front raglan,length,288.3496,292.4127,-4.0631,warning,-4.0631,
+Hugo32,Front raglan,balance,155.0713,159.0239,-3.9526,warning,,2
+Hugo32,Back raglan,length,300.2251,306.3835,-6.1584,error,-6.1584,
+Hugo32,Back raglan,balance,161.0104,167.1458,-6.1355,error,,2
+Hugo34,Side seam,length,244.6441,244.6441,0.0000,pass,0.0000,
+Hugo34,Sleeve seam,length,530.2004,530.2004,0.0000,pass,0.0000,
+Hugo34,Front raglan,length,301.2716,304.8593,-3.5877,warning,-3.5878,
+Hugo34,Front raglan,balance,164.1885,167.6657,-3.4771,warning,,2
+Hugo34,Back raglan,length,313.9445,319.6507,-5.7063,error,-5.7064,
+Hugo34,Back raglan,balance,170.5222,176.2120,-5.6899,error,,2
+Hugo36,Side seam,length,254.0432,254.0432,0.0000,pass,0.0000,
+Hugo36,Sleeve seam,length,537.4313,537.4313,0.0000,pass,0.0000,
+Hugo36,Front raglan,length,314.8144,318.0696,-3.2552,warning,-3.2553,
+Hugo36,Front raglan,balance,173.3292,176.5658,-3.2366,warning,,2
+Hugo36,Back raglan,length,328.2736,333.7039,-5.4303,error,-5.4303,
+Hugo36,Back raglan,balance,180.0616,185.4427,-5.3811,error,,2
+Hugo38,Side seam,length,262.5779,262.5779,0.0000,pass,0.0000,
+Hugo38,Sleeve seam,length,543.1766,543.1766,0.0000,pass,0.0000,
+Hugo38,Front raglan,length,328.6879,331.8432,-3.1553,warning,-3.1553,
+Hugo38,Front raglan,balance,182.9631,186.1056,-3.1426,warning,,2
+Hugo38,Back raglan,length,342.8851,348.2726,-5.3875,error,-5.3875,
+Hugo38,Back raglan,balance,190.0604,195.4481,-5.3877,error,,2
+Hugo40,Side seam,length,271.1156,271.1156,0.0000,pass,0.0000,
+Hugo40,Sleeve seam,length,549.1157,549.1157,0.0000,pass,0.0000,
+Hugo40,Front raglan,length,342.5780,345.5363,-2.9583,warning,-2.9583,
+Hugo40,Front raglan,balance,192.6293,195.4762,-2.8469,warning,,2
+Hugo40,Back raglan,length,357.5470,362.7835,-5.2364,error,-5.2365,
+Hugo40,Back raglan,balance,200.1151,205.3002,-5.1850,error,,2
+Hugo42,Side seam,length,280.5193,280.5193,0.0000,pass,0.0000,
+Hugo42,Sleeve seam,length,556.5244,556.5244,0.0000,pass,0.0000,
+Hugo42,Front raglan,length,356.2789,359.1662,-2.8873,warning,-2.8872,
+Hugo42,Front raglan,balance,201.8976,204.7249,-2.8273,warning,,2
+Hugo42,Back raglan,length,372.0375,377.2395,-5.2020,error,-5.2021,
+Hugo42,Back raglan,balance,209.7810,214.9535,-5.1725,error,,2
+Hugo44,Side seam,length,289.9176,289.9176,0.0000,pass,0.0000,
+Hugo44,Sleeve seam,length,563.5232,563.5232,0.0000,pass,0.0000,
+Hugo44,Front raglan,length,369.5317,371.8793,-2.3476,warning,-2.3476,
+Hugo44,Front raglan,balance,211.2750,213.5992,-2.3242,warning,,2
+Hugo44,Back raglan,length,386.0815,390.7740,-4.6925,warning,-4.6926,
+Hugo44,Back raglan,balance,219.5567,224.1414,-4.5846,warning,,2
+Hugo46,Side seam,length,299.3544,299.3544,0.0000,pass,0.0000,
+Hugo46,Sleeve seam,length,570.8704,570.8704,0.0000,pass,0.0000,
+Hugo46,Front raglan,length,383.5441,385.8086,-2.2645,warning,-2.2645,
+Hugo46,Front raglan,balance,220.8503,223.0582,-2.2079,warning,,2
+Hugo46,Back raglan,length,400.8453,405.4993,-4.6540,warning,-4.6541,
+Hugo46,Back raglan,balance,229.4969,234.1185,-4.6216,warning,,2
+Hugo48,Side seam,length,307.8670,307.8670,0.0000,pass,0.0000,
+Hugo48,Sleeve seam,length,577.1195,577.1195,0.0000,pass,0.0000,
+Hugo48,Front raglan,length,397.4519,399.6216,-2.1697,warning,-2.1696,
+Hugo48,Front raglan,balance,230.4626,232.5435,-2.0808,warning,,2
+Hugo48,Back raglan,length,415.4719,420.0862,-4.6143,warning,-4.6143,
+Hugo48,Back raglan,balance,239.4615,243.9582,-4.4967,warning,,2
+Hugo50,Side seam,length,317.3066,317.3066,0.0000,pass,0.0000,
+Hugo50,Sleeve seam,length,583.8200,583.8200,0.0000,pass,0.0000,
+Hugo50,Front raglan,length,411.5497,413.6464,-2.0967,warning,-2.0968,
+Hugo50,Front raglan,balance,240.2832,242.3092,-2.0259,warning,,2
+Hugo50,Back raglan,length,430.3272,434.9081,-4.5809,warning,-4.5809,
+Hugo50,Back raglan,balance,249.6790,254.1837,-4.5047,warning,,2
+Penelope28,Side seam,length,548.7850,547.3838,1.4012,pass,1.4011,
+Penelope30,Side seam,length,571.8398,570.5275,1.3123,pass,1.3123,
+Penelope32,Side seam,length,594.1696,594.1906,-0.0210,pass,-0.0211,
+Penelope34,Side seam,length,617.3590,617.7188,-0.3599,pass,-0.3599,
+Penelope36,Side seam,length,641.0597,641.3199,-0.2602,pass,-0.2603,
+Penelope38,Side seam,length,664.7031,664.9565,-0.2534,pass,-0.2534,
+Penelope40,Side seam,length,688.5301,688.5336,-0.0036,pass,-0.0035,
+Penelope42,Side seam,length,712.3443,712.0515,0.2929,pass,0.2928,
+Penelope44,Side seam,length,735.9883,735.7822,0.2061,pass,0.2060,
+Penelope46,Side seam,length,759.7827,759.2606,0.5222,pass,0.5223,
+Sven32,Side seam,length,329.8387,329.8387,0.0000,pass,0.0000,
+Sven32,Shoulder,length,132.0555,132.0555,0.0000,pass,0.0000,
+Sven32,Sleeve seam,length,446.7942,446.7942,0.0000,pass,0.0000,
+Sven32,Sleeve cap,length,485.4798,484.4267,1.0531,pass,1.0531,
+Sven32,Sleeve cap,balance,222.7179,221.6428,1.0751,pass,,2
+Sven34,Side seam,length,342.8754,342.8754,0.0000,pass,0.0000,
+Sven34,Shoulder,length,135.0416,135.0416,0.0000,pass,0.0000,
+Sven34,Sleeve seam,length,451.9728,451.9728,0.0000,pass,0.0000,
+Sven34,Sleeve cap,length,510.9531,509.7563,1.1968,pass,1.1968,
+Sven34,Sleeve cap,balance,230.8417,229.4493,1.3924,pass,,2
+Sven36,Side seam,length,356.0929,356.0929,0.0000,pass,0.0000,
+Sven36,Shoulder,length,138.5517,138.5517,0.0000,pass,0.0000,
+Sven36,Sleeve seam,length,456.9505,456.9505,0.0000,pass,0.0000,
+Sven36,Sleeve cap,length,537.2333,536.9062,0.3271,pass,0.3271,
+Sven36,Sleeve cap,balance,239.7465,239.2512,0.4953,pass,,2
+Sven38,Side seam,length,368.3034,368.3034,0.0000,pass,0.0000,
+Sven38,Shoulder,length,141.5476,141.5476,0.0000,pass,0.0000,
+Sven38,Sleeve seam,length,461.6314,461.6314,0.0000,pass,0.0000,
+Sven38,Sleeve cap,length,564.9874,563.5703,1.4172,pass,1.4172,
+Sven38,Sleeve cap,balance,248.7706,247.1939,1.5768,pass,,2
+Sven40,Side seam,length,380.5199,380.5199,0.0000,pass,0.0000,
+Sven40,Shoulder,length,144.5337,144.5337,0.0000,pass,0.0000,
+Sven40,Sleeve seam,length,465.7848,465.7848,0.0000,pass,0.0000,
+Sven40,Sleeve cap,length,592.9289,591.6513,1.2776,pass,1.2776,
+Sven40,Sleeve cap,balance,257.7748,256.4014,1.3734,pass,,2
+Sven42,Side seam,length,393.7489,393.7489,0.0000,pass,0.0000,
+Sven42,Shoulder,length,148.0438,148.0438,0.0000,pass,0.0000,
+Sven42,Sleeve seam,length,471.1882,471.1882,0.0000,pass,0.0000,
+Sven42,Sleeve cap,length,619.7151,618.9628,0.7524,pass,0.7526,
+Sven42,Sleeve cap,balance,266.6798,265.8598,0.8200,pass,,2
+Sven44,Side seam,length,406.8015,406.8015,0.0000,pass,0.0000,
+Sven44,Shoulder,length,151.0419,151.0419,0.0000,pass,0.0000,
+Sven44,Sleeve seam,length,477.0064,477.0064,0.0000,pass,0.0000,
+Sven44,Sleeve cap,length,646.2055,644.5253,1.6802,pass,1.6804,
+Sven44,Sleeve cap,balance,274.7852,272.9558,1.8294,pass,,2
+Sven46,Side seam,length,420.0875,420.0875,0.0000,pass,0.0000,
+Sven46,Shoulder,length,154.5399,154.5399,0.0000,pass,0.0000,
+Sven46,Sleeve seam,length,482.6975,482.6975,0.0000,pass,0.0000,
+Sven46,Sleeve cap,length,673.6473,671.8824,1.7649,pass,1.7651,
+Sven46,Sleeve cap,balance,283.6887,281.8333,1.8554,pass,,2
+Sven48,Side seam,length,432.2658,432.2658,0.0000,pass,0.0000,
+Sven48,Shoulder,length,157.5381,157.5381,0.0000,pass,0.0000,
+Sven48,Sleeve seam,length,486.3636,486.3636,0.0000,pass,0.0000,
+Sven48,Sleeve cap,length,701.6591,702.3574,-0.6983,pass,-0.6981,
+Sven48,Sleeve cap,balance,292.6944,293.2720,-0.5777,pass,,2
+Sven50,Side seam,length,445.5581,445.5581,0.0000,pass,0.0000,
+Sven50,Shoulder,length,160.5339,160.5339,0.0000,pass,0.0000,
+Sven50,Sleeve seam,length,492.0887,492.0887,0.0000,pass,0.0000,
+Sven50,Sleeve cap,length,730.1980,729.8810,0.3170,pass,0.3170,
+Sven50,Sleeve cap,balance,301.7179,301.2378,0.4802,pass,,2
+Teagan32,Side seam,length,378.8813,378.8813,0.0000,pass,0.0000,
+Teagan32,Shoulder,length,97.2218,97.2218,0.0000,pass,0.0000,
+Teagan32,Sleeve seam,length,51.7200,51.7200,0.0000,pass,0.0000,
+Teagan32,Sleeve cap,length,459.1277,460.2584,-1.1307,pass,-1.1306,
+Teagan32,Sleeve cap,balance,229.4602,230.6005,-1.1403,pass,,2
+Teagan34,Side seam,length,393.6336,393.6336,0.0000,pass,0.0000,
+Teagan34,Shoulder,length,99.6233,99.6233,0.0000,pass,0.0000,
+Teagan34,Sleeve seam,length,54.8800,54.8800,0.0000,pass,0.0000,
+Teagan34,Sleeve cap,length,482.9438,483.8576,-0.9138,pass,-0.9137,
+Teagan34,Sleeve cap,balance,241.3725,242.2899,-0.9174,pass,,2
+Teagan36,Side seam,length,408.5807,408.5807,0.0000,pass,0.0000,
+Teagan36,Shoulder,length,102.3740,102.3740,0.0000,pass,0.0000,
+Teagan36,Sleeve seam,length,58.1200,58.1200,0.0000,pass,0.0000,
+Teagan36,Sleeve cap,length,507.7383,507.3953,0.3430,pass,0.3431,
+Teagan36,Sleeve cap,balance,253.7032,253.4569,0.2463,pass,,2
+Teagan38,Side seam,length,422.4239,422.4239,0.0000,pass,0.0000,
+Teagan38,Shoulder,length,104.7658,104.7658,0.0000,pass,0.0000,
+Teagan38,Sleeve seam,length,61.3600,61.3600,0.0000,pass,0.0000,
+Teagan38,Sleeve cap,length,533.9408,533.5702,0.3706,pass,0.3708,
+Teagan38,Sleeve cap,balance,266.8347,266.4617,0.3730,pass,,2
+Teagan40,Side seam,length,436.2594,436.2594,0.0000,pass,0.0000,
+Teagan40,Shoulder,length,107.1673,107.1673,0.0000,pass,0.0000,
+Teagan40,Sleeve seam,length,64.6400,64.6400,0.0000,pass,0.0000,
+Teagan40,Sleeve cap,length,560.3499,560.4832,-0.1333,pass,-0.1334,
+Teagan40,Sleeve cap,balance,280.1344,280.2782,-0.1438,pass,,2
+Teagan42,Side seam,length,451.2199,451.2199,0.0000,pass,0.0000,
+Teagan42,Shoulder,length,109.9158,109.9158,0.0000,pass,0.0000,
+Teagan42,Sleeve seam,length,67.9800,67.9800,0.0000,pass,0.0000,
+Teagan42,Sleeve cap,length,585.6505,585.9941,-0.3436,pass,-0.3436,
+Teagan42,Sleeve cap,balance,292.7247,293.0626,-0.3379,pass,,2
+Teagan44,Side seam,length,465.9765,465.9765,0.0000,pass,0.0000,
+Teagan44,Shoulder,length,112.3076,112.3076,0.0000,pass,0.0000,
+Teagan44,Sleeve seam,length,71.1400,71.1400,0.0000,pass,0.0000,
+Teagan44,Sleeve cap,length,610.5290,609.8083,0.7207,pass,0.7211,
+Teagan44,Sleeve cap,balance,305.2162,304.4278,0.7884,pass,,2
+Teagan46,Side seam,length,480.9613,480.9613,0.0000,pass,0.0000,
+Teagan46,Shoulder,length,115.0704,115.0704,0.0000,pass,0.0000,
+Teagan46,Sleeve seam,length,74.6300,74.6300,0.0000,pass,0.0000,
+Teagan46,Sleeve cap,length,636.4257,638.1674,-1.7417,pass,-1.7416,
+Teagan46,Sleeve cap,balance,318.0840,319.7916,-1.7077,pass,,2
+Teagan48,Side seam,length,494.7772,494.7772,0.0000,pass,0.0000,
+Teagan48,Shoulder,length,117.4621,117.4621,0.0000,pass,0.0000,
+Teagan48,Sleeve seam,length,77.7900,77.7900,0.0000,pass,0.0000,
+Teagan48,Sleeve cap,length,662.9470,662.7983,0.1486,pass,0.1488,
+Teagan48,Sleeve cap,balance,331.3422,331.1746,0.1676,pass,,2
+Teagan50,Side seam,length,509.7667,509.7667,0.0000,pass,0.0000,
+Teagan50,Shoulder,length,119.8539,119.8539,0.0000,pass,0.0000,
+Teagan50,Sleeve seam,length,81.3000,81.3000,0.0000,pass,0.0000,
+Teagan50,Sleeve cap,length,689.9679,691.4965,-1.5285,pass,-1.5280,
+Teagan50,Sleeve cap,balance,344.8746,346.4028,-1.5282,pass,,2

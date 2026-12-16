@@ -17,7 +17,7 @@ import {
   ScanIcon,
   Cancel01Icon,
 } from '@hugeicons/core-free-icons'
-import { inspect, defaults, measure, type Reading, type Pattern } from './core'
+import { spans, inspect, defaults, measure, type Reading, type Pattern } from './core'
 import { example, randomFault } from './demo'
 import { palette, serialize, maxBytes, parseSvg } from './svg'
 import { local, Icon, Button, download, repo, type Translate, keyOf } from './shared'
@@ -132,7 +132,8 @@ function App() {
     setActive(r)
     tab(r.status === 'pass')
     const { a, b } = p.seams[r.seam]
-    setHidden(hidden.filter((id) => id !== a.piece && id !== b.piece))
+    const showPieces = [...spans(a), ...spans(b)].map((s) => s.piece)
+    setHidden(hidden.filter((id) => !showPieces.includes(id)))
     setLayers([...new Set([...layers, r.size, ...(r.rule === 'grade' ? [r.size - 1] : [])])])
     if (marker) {
       setDrawer('results')
@@ -142,6 +143,9 @@ function App() {
       )
     } else {
       setDrawer(undefined)
+      requestAnimationFrame(() =>
+        list.current?.querySelector('.open')?.scrollIntoView({ block: 'nearest' }),
+      )
       reset((v) => v + 1)
     }
   }
@@ -161,7 +165,11 @@ function App() {
     }
   }
   function save() {
-    download(name, 'image/svg+xml', serialize(p))
+    download(
+      p.source ? name.replace(/(?:-seamlint)?(?:\.svg)?$/i, '-seamlint.svg') : name,
+      'image/svg+xml',
+      serialize(p),
+    )
     close()
   }
   const modalTitles = {
@@ -310,7 +318,7 @@ function App() {
                     onClick={() => setLayers(layers.length === 1 && layers.includes(i) ? all(p) : [i])}
                   >
                     <i style={{ background: palette[i] }} />
-                    {s}
+                    {local(s, t)}
                   </button>
                   <Button
                     label={t('Visibility ', '显示 ') + s}
@@ -382,7 +390,7 @@ function App() {
         <i />
         mm
         <i />
-        v1.0.0
+        v1.1.0
       </footer>
       {toast && (
         <div role="status">
@@ -396,6 +404,7 @@ function App() {
             <FileActions
               t={t}
               save={save}
+              openDesign={(file, svg) => load(parseSvg(svg), file)}
               upload={importDialog}
               example={(clean) =>
                 load(example(clean ? [] : undefined), clean ? 'Boxy Tee Clean.svg' : 'Boxy Tee.svg')
@@ -405,9 +414,11 @@ function App() {
           {dialog === 'settings' && (
             <Settings
               {...{ limits, t }}
-              save={(l) => {
+              pattern={p}
+              save={(l, updated) => {
+                setP(updated)
                 setLimits(l)
-                run(p, l, true)
+                run(updated, l, true)
                 close()
               }}
             />
@@ -427,8 +438,8 @@ function App() {
             <>
               <p>
                 {t(
-                  'Choose an annotated SeamLint SVG up to 2 MB. It must include size layers, seam pairs and millimetre geometry. Files stay on this device.',
-                  '选择不超过 2 MB 的 SeamLint 标注 SVG。文件需包含尺码、缝边配对和毫米坐标，始终留在本机。',
+                  'Choose a SeamLint SVG or a supported FreeSewing 4.10.2 export (up to 2 MB). For Aaron, Hugo, Penelope, Sven and Teagan, only selected seams in the default layout are checked. Zero ease is assumed. Files stay on this device.',
+                  '支持 SeamLint 标注 SVG 和 FreeSewing 4.10.2 的 Aaron、Hugo、Penelope、Sven、Teagan 默认版型。仅核对选定缝边，默认吃势为零。文件上限 2 MB，始终留在本机。',
                 )}
               </p>
               {failure && (

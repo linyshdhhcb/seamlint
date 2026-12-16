@@ -10,7 +10,12 @@ export type Piece = {
   grain?: [Point, Point]
   fold?: boolean
 }
-export type Edge = { piece: string; start: number; count: number; reverse?: boolean }
+export type Span = { piece: string; start: number; count: number; reverse?: boolean }
+/** Sew the first span, then the additional spans in order. No layout distance is counted. */
+export type Edge = Span & { join?: Span[] }
+export function spans(edge: Edge): Span[] {
+  return [edge, ...(edge.join ?? [])]
+}
 export type Seam = {
   name: string
   a: Edge
@@ -23,6 +28,7 @@ export type Seam = {
   grade?: number[]
 }
 export type Pattern = {
+  source?: string
   width: number
   height: number
   sizes: string[]
@@ -71,6 +77,19 @@ export function lengthOf(parts: Parts, edge: Edge) {
     throw Error('Invalid edge range')
   return sum(edgeParts(parts, edge).map((p) => p.length))
 }
+/** Route distances are continuous even across separate pieces. */
+export function route(edge: Edge, partsFor: (id: string) => Parts) {
+  let total = 0
+  const sections = spans(edge).map((span) => {
+    const parts = partsFor(span.piece)
+    const from = total
+    const length = lengthOf(parts, span)
+    if (!(length > 0 && Number.isFinite(length))) throw Error('Empty seam span')
+    total += length
+    return { span, from, to: total }
+  })
+  return { sections, total }
+}
 export function intervals(total: number, marks: number[] = []) {
   const spans = [...marks, total].map((end, i) => end - (marks[i - 1] ?? 0))
   if (spans.some((v) => !Number.isFinite(v) || v <= 0)) throw Error('Invalid seam length or notch order')
@@ -98,8 +117,9 @@ export function inspect(pattern: Pattern, limits: Limits = defaults): Reading[] 
               : 'pass'
         readings.push({ rule, status, seam, size, a: x, b: y, expected, delta, interval })
       }
-      const left = lengthOf(geometry.get(a.piece)![size], a)
-      const right = lengthOf(geometry.get(b.piece)![size], b)
+      const getParts = (id: string) => geometry.get(id)![size]
+      const left = route(a, getParts).total
+      const right = route(b, getParts).total
       record('length', left, right, sum(ease))
       if (marks) {
         const x = intervals(left, marks[size].a)

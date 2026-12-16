@@ -34,7 +34,11 @@ type Props = {
 }
 function Details({ p, r, t, total }: { p: Pattern; r: Reading; t: Translate; total?: Reading }) {
   const labels = pair(p, r).map((id, i) =>
-    r.rule === 'grade' ? p.sizes[r.size - i] : local(p.pieces.find((x) => x.id === id)!.name, t),
+    r.rule === 'grade'
+      ? p.sizes[r.size - i]
+      : id.includes(' + ')
+        ? id
+        : local(p.pieces.find((x) => x.id === id)!.name, t),
   )
   const hasIntervals = r.rule === 'balance' && p.seams[r.seam].marks
   const info =
@@ -95,10 +99,14 @@ export function Inspection({
       version: 1,
       unit: 'mm',
       file: name,
+      source: p.source,
+      flaggedSeamSizes: new Set(issues.map((r) => r.seam + '/' + r.size)).size,
+      comparisons: p.seams,
       limits,
       results: results.map((r) => ({
         ...r,
         size: p.sizes[r.size],
+        seamIndex: r.seam,
         seam: p.seams[r.seam].name,
         pieces: pair(p, r),
       })),
@@ -115,6 +123,13 @@ export function Inspection({
         <h2>{t('Lint results', '检查结果')}</h2>
         <Button label={t('Check settings', '检查设置')} i={SlidersHorizontalIcon} onClick={settings} />
       </div>
+      {p.source && (
+        <p className="sourceNote">
+          {p.source} · {t('Selected seams only', '仅检查选定缝边')}
+          <br />
+          {t('Confirm planned ease in settings.', '请在设置中核对预期吃势。')}
+        </p>
+      )}
       <div className="stats">
         {(['error', 'warning', 'pass'] as const).map((s, i) => {
           const count = results.filter((r) => r.status === s).length
@@ -166,7 +181,7 @@ export function Inspection({
                   <strong>{title(r, t)}</strong>
                   <small>
                     {local(p.seams[r.seam].name, t)} <span>·</span> {t('Size ', '尺码 ')}
-                    {p.sizes[r.size]}
+                    {local(p.sizes[r.size], t)}
                   </small>
                 </span>
                 <Icon i={open ? ArrowDown01Icon : ArrowRight01Icon} size={16} />
